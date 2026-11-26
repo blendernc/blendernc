@@ -207,7 +207,20 @@ This is a 3D visualization of the datacube, where the spatial dimensions (x, y) 
 3D Datacubes (x, y, z)
 ======================
 
-WIP
+Let's download a new dataset, a monthly output of currents from the `Global Ocean Physics Analysis and Forecast <https://data.marine.copernicus.eu/product/GLOBAL_ANALYSISFORECAST_PHY_001_024/description>`__, which has dimensions (x, y, z). The data is hosted by `Copernicus`, and you will need to use the `ECMWF <https://www.ecmwf.int>`__ account created earlier.
+
+ `<https://data.marine.copernicus.eu/product/GLOBAL_ANALYSISFORECAST_PHY_001_024/files?subdataset=cmems_mod_glo_phy_anfc_0.083deg_P1D-m_202406&path=GLOBAL_ANALYSISFORECAST_PHY_001_024%2Fcmems_mod_glo_phy-cur_anfc_0.083deg_P1M-m_202406%2F2025%2F>`__.
+
+Here, we are using the 1st of January 2025 (~140 Mb).
+
+Let's open a new Blender session, navigate to the BlenderNC node tree and add the nodes:
+
+- **Datacube Import**: Loads the datacube and provides access to the datacube and thus its variables and coordinates. Found in the "Import" sub-menu.
+- **Datacube Variable**: Selects a variable of the datacube. Found in the "Import" sub-menu.
+- **Datacube Volume**: Creates a volume representation of the datacube. Found in the "Volume" sub-menu.
+
+
+
 
 4D Datacubes (x, y, z, time)
 ============================
