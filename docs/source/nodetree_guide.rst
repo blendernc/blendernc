@@ -219,7 +219,7 @@ Let's open a new Blender session, navigate to the BlenderNC node tree and add th
 - **Datacube Variable**: Selects a variable of the datacube. Found in the "Import" sub-menu.
 - **Datacube Volume**: Creates a volume representation of the datacube. Found in the "Volume" sub-menu.
 
-
+WIP
 
 
 4D Datacubes (x, y, z, time)
