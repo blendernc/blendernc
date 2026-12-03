@@ -2,6 +2,28 @@
 
 <!--next-version-placeholder-->
 
+## v0.13.0 (2026-12-03)
+
+### Continuous Integration
+
+- Add tests for Blender 5.3
+  ([`27af13e`](https://github.com/blendernc/blendernc/commit/27af13edf2e7cb7601f84df9f23713ce41a262fd))
+
+- **pre-commit.ci**: Pre-commit autoupdate
+  ([`97bb529`](https://github.com/blendernc/blendernc/commit/97bb5297be579e73ac014ea4523f3d874ec65076))
+
+### Documentation
+
+- Add WIP labels
+  ([`0f42c05`](https://github.com/blendernc/blendernc/commit/0f42c05f55bf71a1f8c4b0b2108f4b640e009553))
+
+- Document examples using node trees for 2D and 3D datacubes
+  ([`24f9162`](https://github.com/blendernc/blendernc/commit/24f9162913d31a63dee5ea89c987568c22f8dd62))
+
+- Start of volume tutorial
+  ([`3e1433f`](https://github.com/blendernc/blendernc/commit/3e1433f05eb9b15d96974d99f0fb0377b1bfd9cb))
+
+
 ## v0.12.0 (2026-11-27)
 
 ### Bug Fixes
