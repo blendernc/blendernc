@@ -7,8 +7,8 @@ The 2026-12-05 pass removed the items already done (see "Resolved" at the
 end), updated the line numbers, and added section 9 on performance,
 measured headless in Blender 5.2 and on `blendernc.core` alone. It covers
 design, robustness, cleanup, tests, docs and performance. Line numbers
-refer to the working tree after the 2026-12-05 fix of trees lost on save
-(see "Resolved").
+refer to the working tree after the 2026-12-05 performance work (see
+"Resolved").
 
 
 ## 1. Work in progress to finish
@@ -96,8 +96,8 @@ refer to the working tree after the 2026-12-05 fix of trees lost on save
   418 ms with the defaults, and in 290 ms with `parallel=True` added.
 - **Shared mutable cache on a class attribute.** `BNC_data.dict`
   (`properties.py:25`) is one `defaultdict` for every node in every file;
-  `initialize_BNC_datastructs` (`decorators.py:291`) assigns `item.dict`
-  on a transient `PropertyGroup` wrapper (`decorators.py:301`), so the
+  `initialize_BNC_datastructs` (`decorators.py:290`) assigns `item.dict`
+  on a transient `PropertyGroup` wrapper (`decorators.py:300`), so the
   per-item assignment has no lasting effect. A small cache module (`get`,
   `put`, `drop`, keyed by the full path, with reference counts) would make
   the lifetime explicit, and would be the place for the `load_pre`
@@ -108,7 +108,7 @@ refer to the working tree after the 2026-12-05 fix of trees lost on save
   drop-down or the panel can create a node group. Look the tree up with
   `bpy.data.node_groups.get` in read paths.
 - **`create_blenderncnodetree` ignores the tree type.** It returns any
-  group with the requested name (`node_utils.py:158-159`). Only the 3D
+  group with the requested name (`node_utils.py:165-166`). Only the 3D
   view panel still looks its tree up this way (`ui.py`, `panels_draw.py`),
   so a geometry node group called like `UI_NODE_TREE` would be taken for
   the panel's tree. Check `bl_idname`, and pick a new name when the
@@ -131,8 +131,8 @@ refer to the working tree after the 2026-12-05 fix of trees lost on save
   not the other raises. Put the location inside each entry.
 - **Grid and Volume nodes run operators from `update`.**
   `DatacubeGrid.update` (through `bake`) and `DatacubeVolume.update` call
-  `bpy.ops` to rebake (`nodes.py:426, 1151`), and so does the grid's Max
-  Edge callback (`_rebake_grid`, `nodes.py:294`). The operator creates
+  `bpy.ops` to rebake (`nodes.py:440, 1224`), and so does the grid's Max
+  Edge callback (`_rebake_grid`, `nodes.py:308`). The operator creates
   objects, applies modifiers and calls `update()` again.
   `decorators.py:160-163` notes that Blender is still walking the tree
   during `update` and moves link edits to a timer for that reason.
@@ -154,7 +154,7 @@ refer to the working tree after the 2026-12-05 fix of trees lost on save
   import node and the node's path otherwise (`operators.py:99-102`),
   `build_ui_tree` copies the scene's path to the node (`ui.py:89`), and
   `store_dataset` records it on the data item (`utils.py:98-106`, called
-  from `DatacubeImport.load` and `update`, `nodes.py:125-152`).
+  from `DatacubeImport.load` and `update`, `nodes.py:139-166`).
 
 ## 4. Dead code and cleanup
 
@@ -196,9 +196,6 @@ refer to the working tree after the 2026-12-05 fix of trees lost on save
   (`synthetic_grid.test.py:357, 368, 389, 863`).
   `test_field_values_follow_vertices_for_both_dim_orders` already compares
   in mesh order with `field_at_vertices`; the older tests could use it too.
-- No test counts how often a node does its work. A counter around
-  `write_point_attribute`, as used for section 9, would keep the
-  redundant writes from coming back once they are fixed.
 - `tests/ui_panel.test.py` covers a single 2-D dataset: it never changes
   file, and links Z only in the failing-bake case.
 - `tests/build-test.sh:25-27, 59` still runs a `test_nolib` pass that
@@ -261,40 +258,14 @@ node behaviour, plain Python for `blendernc.core`. The development setup
 loads the add-on twice, which registers every handler twice; the handler
 counts below are per registration, as a user would see them.
 
-- **One panel click writes the texture eight times.** Every node's
-  `update` ends with `refresh_downstream` (`nodes.py:75`), which runs
-  `update` on the nodes after it, and Blender also runs `update` on every
-  node of the tree after each link edit. A node is therefore updated
-  once per path that reaches it, for each link edit, and the texture node
-  reads the variable and writes it every time
-  (`PointTextureNode._write_texture`, `nodes.py:835`). On a 1000 x 1000
-  grid, picking a variable in the 3D view panel wrote it 8 times, and
-  picking another one wrote it 8 times again, with no bake. Here each
-  write took a few milliseconds from a local file, but each one reads the
-  variable again, so a large or compressed variable is read 8 times per
-  click. Storing what was last written (object, vertex count, variable,
-  slicing, dataset) and skipping an unchanged write, as the Volume node
-  does with `baked_signature`, would remove the repeats. Calling
-  `refresh_downstream` only when a node's output or data item changed
-  would cut the cascade itself.
-- **Animated textures rewrite frames they already show.** Both
-  `frame_change_pre` and `render_pre` run `bNC_update_attributes`
-  (`blendernc.py:97-103`), and `write_frame` (`nodes.py:890`) reads and
-  writes the frame each time. Rendering three frames wrote the attribute
-  7 times for 3 distinct frames: 4 frame changes (one restores the frame
-  afterwards) and 3 render starts. Stepping through frames 0 to 9 of a
-  5-step variable wrote it 10 times, though frames 5 to 9 all show the
-  last step. Remembering the step each node wrote last, with its variable
-  and slicing, would make the repeats free. `render_pre` is still needed
-  for a single-frame render, which has no frame change.
-  `get_all_nodes_by_idname` (`node_utils.py:66`), which both handlers run
-  on every frame, could also skip trees that are not `BlenderNCNodeTree`.
-- **Curvilinear and scattered-point queries use one core.**
-  `curvilinear_placement` (`core/volume.py:658-659`) and
-  `_local_spacing` (`core/points.py:127`) call `cKDTree.query` without
-  `workers`. For a 1000 x 1000 curvilinear grid the placement took 1.2 s,
-  1.07 s of it in the two queries; with `workers=-1` the queries took
-  0.18 s.
+- **The update cascade still runs.** Every node's `update` ends with
+  `refresh_downstream` (`nodes.py:89`), and Blender also runs `update` on
+  every node of the tree after each link edit, so a node is updated once
+  per path that reaches it. Now that the texture nodes skip a write they
+  already made (see "Resolved"), the repeats only look the dataset up and
+  compare a key. Calling `refresh_downstream` only when a node's output
+  or data item changed would remove them, but each node would have to
+  tell what changed.
 - **A volume frame needs several times its size in memory.**
   `frame_values` and `frame_grids` (`core/volume.py:256-311`) make a
   float32 copy, an infinity mask, a finiteness mask, a float32 mask, a
@@ -606,3 +577,59 @@ Resolved on 2026-12-05:
   bake each give the fake user, an unused tree gets none, a removed one
   stays removed, and after saving and opening the file the trees that made
   something are back and the others are gone.
+- **A texture node no longer rewrites what the mesh already holds.**
+  Picking a variable in the 3D view panel wrote it 8 times on a 1000 x
+  1000 grid, once per update reaching the texture node, and an update with
+  nothing changed wrote it again. `PointTextureNode` now stores a key of
+  what it wrote (`_write_key`, `nodes.py:847`): object, mesh, vertex
+  count, variable, dataset, slicing, animation step and the "Lock range"
+  setting. A write whose key matches, with the attribute still on the
+  mesh at full length (`_holds`), is skipped. A panel click now writes
+  once, and picking another variable takes about 12 ms instead of 29 ms
+  from a local file; a large or remote variable gains more, since each
+  write read it again. The update cascade itself is unchanged (section 9).
+  Tests: `test_6e_variable_change_writes_texture_once`
+  (`ui_panel.test.py`) and `test_texture_update_without_change_skips_write`
+  (`synthetic_grid.test.py`).
+- **Animated textures skip the steps they already show.** `write_frame`
+  (`nodes.py:961`) uses the same key, with the step shown
+  (`core.fields.animation_step`). Stepping through frames 0 to 9 of a
+  5-step variable now writes 5 times instead of 10, and rendering three
+  frames writes 4 times (3 frames and the restored one) instead of 7, since
+  `frame_change_pre` and `render_pre` no longer both write. With "Lock
+  range" off, playback keeps the range while a tree update recomputes it
+  from the frame shown; a key written by playback carries `VALUES_ONLY`
+  (`nodes.py:927`) so a later update still writes the range. Tests:
+  `test_animate_texture_skips_steps_already_shown` and
+  `test_animate_texture_unlocked_range_follows_update_not_playback`.
+- **BlenderNC nodes only go in BlenderNC trees.** `bNCNodeDefault.poll`
+  (`nodes.py:81`) refuses other trees, and every node class now lists the
+  mixin before `bpy.types.Node`: `bpy.types.Node` has its own `poll`,
+  which hid the mixin's when it came first. A script could add BlenderNC
+  nodes to a geometry or shader node group before. `get_all_nodes_by_idname`
+  (`node_utils.py:66`), which the frame handlers call on every frame, now
+  skips trees that are not `BlenderNCNodeTree`. Test:
+  `test_other_trees_refuse_blendernc_nodes` (`create_nodes.test.py`).
+- **Curvilinear and scattered-point queries use every core.** The
+  `cKDTree.query` calls of `curvilinear_placement`
+  (`core/volume.py:659-660`) and `_local_spacing` (`core/points.py:128`)
+  pass `workers=-1`. On a 10-core Mac, placing a 1000 x 1000 curvilinear
+  grid went from 2.47 s to 0.61 s and the spacing of 1 million scattered
+  points from 4.10 s to 0.94 s, with identical results. Triangulating those
+  points went from 11.2 s to 8.0 s; the rest is Qhull, which runs on one
+  core.
+- **Unlinking the panel's import node no longer crashes Blender.**
+  `disconnect_links` took a list of the tree's links, then removed those
+  on the node. Removing a link updates the tree at once: the Resolution
+  node, left without input, clears its outputs and with them its links to
+  Coords and Variable, which were still in the list, and the loop then
+  read `link.from_node` on freed links. Picking a missing file in the 3D
+  view panel after a valid one did this, and `import_xarray.test.py`
+  crashed Blender in 2 of 6 runs. `node_utils.remove_links`
+  (`node_utils.py:346`) now looks the links up again after each removal,
+  and `disconnect_links`, `delete_link` and
+  `decorators.flush_pending_unlinks`, which looped the same way, use it.
+  `import_xarray.test.py` then passed 15 runs out of 15. Test:
+  `test_remove_links_reads_live_links_only` (`link_nodes.test.py`), which
+  checks with `as_pointer` that every link `match` sees is still in the
+  tree; the old loop showed it 2 freed links.

@@ -64,7 +64,12 @@ def node_updates_enabled():
 
 
 def get_all_nodes_by_idname(bl_idname):
-    """Yield every node of a given type across all node groups.
+    """Yield every node of a given BlenderNC type across the BlenderNC trees.
+
+    BlenderNC nodes only go in BlenderNC node trees (see
+    :meth:`blendernc.nodes.bNCNodeDefault.poll`), so the nodes of geometry
+    and shader node groups are not visited; the frame handlers call this on
+    every frame.
 
     Parameters
     ----------
@@ -77,6 +82,8 @@ def get_all_nodes_by_idname(bl_idname):
         Each matching node in ``bpy.data.node_groups``.
     """
     for node_tree in bpy.data.node_groups:
+        if node_tree.bl_idname != "BlenderNCNodeTree":
+            continue
         for node in node_tree.nodes:
             if node.bl_idname == bl_idname:
                 yield node
@@ -325,13 +332,39 @@ def delete_link(node_tree, node_out, node_in, input_name):
     input_name : str
         Name of the input socket on ``node_in`` to disconnect.
     """
-    for link in list(node_tree.links):
-        if (
+
+    def wanted(link):
+        return (
             link.from_node == node_out
             and link.to_node == node_in
             and link.to_socket.name == input_name
-        ):
-            node_tree.links.remove(link)
+        )
+
+    remove_links(node_tree, wanted)
+
+
+def remove_links(node_tree, match):
+    """Remove every link of ``node_tree`` for which ``match(link)`` is true.
+
+    Removing a link updates the tree at once, and a node's ``update`` can
+    remove sockets and the links on them: the Resolution node clears its
+    outputs once its input is unlinked. A list of links taken beforehand
+    would then hold freed links, and reading one can crash Blender, so the
+    links are looked up again after each removal. At most as many links as
+    the tree had are removed, so a link an update makes cannot loop forever.
+
+    Parameters
+    ----------
+    node_tree : bpy.types.NodeTree
+        Tree holding the links.
+    match : callable
+        Takes a ``bpy.types.NodeLink``; True removes it.
+    """
+    for _ in range(len(node_tree.links)):
+        link = next((link for link in node_tree.links if match(link)), None)
+        if link is None:
+            return
+        node_tree.links.remove(link)
 
 
 def sync_string_outputs(node, names):
@@ -376,6 +409,4 @@ def disconnect_links(node_tree, node):
     node : bpy.types.Node
         Node whose incoming and outgoing links are removed.
     """
-    for link in list(node_tree.links):
-        if link.from_node == node or link.to_node == node:
-            node_tree.links.remove(link)
+    remove_links(node_tree, lambda link: node in (link.from_node, link.to_node))

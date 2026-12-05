@@ -4,7 +4,12 @@ import unittest
 
 import bpy
 
-from blendernc.node_utils import create_blenderncnodetree, create_links, create_nodes
+from blendernc.node_utils import (
+    create_blenderncnodetree,
+    create_links,
+    create_nodes,
+    remove_links,
+)
 
 nodes_dict = {}
 
@@ -85,6 +90,39 @@ class Test_nodes(unittest.TestCase):
         objects_scene = [obj.name for obj in bpy.data.objects]
         object_exists = object in objects_scene
         self.assertTrue(object_exists)
+
+    def test_remove_links_reads_live_links_only(self):
+        """A link freed by an earlier removal is never read.
+
+        Unlinking the import node makes the Resolution node clear its
+        outputs, which frees its links to Coords and Variable. Reading a
+        freed link can crash Blender, so ``remove_links`` must only pass
+        ``match`` links still in the tree. ``as_pointer`` reads no memory
+        behind the link, so the check itself is safe.
+        """
+        tree = create_blenderncnodetree("BNC_UNLINK")
+        node_import = tree.nodes.new("BlenderNCNodeImport")
+        node_import.datacube_file = os.path.abspath("./dataset/ssh_1995-01.nc")
+        resolution = tree.nodes.new("BlenderNCNodeResolution")
+        tree.links.new(node_import.outputs[0], resolution.inputs[0])
+        for idname in ("BlenderNCNodeCoords", "BlenderNCNodeVariable"):
+            node = tree.nodes.new(idname)
+            tree.links.new(resolution.outputs[0], node.inputs[0])
+        self.assertEqual(len(tree.links), 3)
+
+        freed = []
+
+        def from_import(link):
+            if link.as_pointer() not in {live.as_pointer() for live in tree.links}:
+                freed.append(link.as_pointer())
+                return False
+            return link.from_node == node_import
+
+        remove_links(tree, from_import)
+        self.assertEqual(freed, [])
+        # The case covered: the one removal also freed the links below.
+        self.assertEqual(len(tree.links), 0)
+        bpy.data.node_groups.remove(tree)
 
 
 suite = unittest.defaultTestLoader.loadTestsFromTestCase(Test_nodes)

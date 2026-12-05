@@ -655,8 +655,9 @@ def curvilinear_placement(x_name, x_values, y_name, y_values):
     targets = np.column_stack([np.repeat(axes[0], ny), np.tile(axes[1], nx)])
 
     tree = cKDTree(sources)
-    distance, nearest = tree.query(targets)
-    neighbours, _ = tree.query(sources, k=min(5, len(sources)))
+    # workers=-1 spreads the queries over every core; same results.
+    distance, nearest = tree.query(targets, workers=-1)
+    neighbours, _ = tree.query(sources, k=min(5, len(sources)), workers=-1)
     reach = CURVILINEAR_REACH * neighbours[:, -1]
     outside = distance > reach[nearest]
 

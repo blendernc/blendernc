@@ -154,13 +154,21 @@ def animation_dim(data, mesh):
     return next(dim for dim in data.dims if dim not in grid)
 
 
+def animation_step(data, dim, frame):
+    """Position along ``dim`` shown at scene frame ``frame``.
+
+    Frame 0 shows the first step; frames past the last step hold it, and
+    negative frames hold the first.
+    """
+    return min(max(frame, 0), data.sizes[dim] - 1)
+
+
 def animation_frame(data, dim, frame):
     """The field of ``data`` shown at scene frame ``frame``.
 
-    Frame 0 shows the first step along ``dim``; frames past the last step
-    hold it, and negative frames hold the first.
+    See :func:`animation_step` for the step it shows.
     """
-    return data.isel({dim: min(max(frame, 0), data.sizes[dim] - 1)})
+    return data.isel({dim: animation_step(data, dim, frame)})
 
 
 def texture_field_error(data, mesh):

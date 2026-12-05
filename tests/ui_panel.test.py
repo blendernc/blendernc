@@ -13,16 +13,28 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import bpy
 import numpy as np
 import xarray as xr
 from bpy_extras import anim_utils
 
+import blendernc.nodes
+
 NX, NY = 12, 8
 VARIABLE = "noise"
 OTHER = "other"
 NO_SELECTION = "No var"
+
+
+def count_texture_writes():
+    """Count the attribute writes of the texture nodes in a ``with`` block."""
+    return mock.patch.object(
+        blendernc.nodes,
+        "write_point_attribute",
+        wraps=blendernc.nodes.write_point_attribute,
+    )
 
 
 class TestUIPanel(unittest.TestCase):
@@ -185,6 +197,16 @@ class TestUIPanel(unittest.TestCase):
             self.assertEqual(len(grid.data.vertices), vertices)
         finally:
             self.props.Z = NO_SELECTION
+
+    def test_6e_variable_change_writes_texture_once(self):
+        """The tree updates the texture node several times; it writes once."""
+        for variable in (OTHER, VARIABLE):
+            with count_texture_writes() as writes:
+                self.props.variable = variable
+            self.assertEqual(writes.call_count, 1, variable)
+        with count_texture_writes() as writes:
+            self.node("Datacube Grid").update()  # updates the texture node
+        self.assertEqual(writes.call_count, 0)
 
     def test_7_keyframed_panel_step_rebakes(self):
         """A step keyed from the panel rebakes the grid and texture on frame change.

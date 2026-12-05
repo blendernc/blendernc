@@ -5,7 +5,12 @@ import bpy
 import numpy as np
 
 from .core.dataset import variable_names
-from .core.fields import animation_frame, field_to_point_values, mesh_grid_dims
+from .core.fields import (
+    animation_frame,
+    animation_step,
+    field_to_point_values,
+    mesh_grid_dims,
+)
 from .core.grid import get_surface_dims
 from .core.points import DEFAULT_MAX_EDGE
 from .core.slicing import (
@@ -72,6 +77,15 @@ class bNCNodeDefault:
 
     BNC_datastructs: bpy.props.CollectionProperty(type=BNC_data)
 
+    @classmethod
+    def poll(cls, node_tree):
+        """Only BlenderNC node trees take BlenderNC nodes, scripts included.
+
+        :func:`blendernc.node_utils.get_all_nodes_by_idname` relies on it to
+        look in those trees only.
+        """
+        return node_tree.bl_idname == "BlenderNCNodeTree"
+
     def refresh_downstream(self):
         """Run ``update`` on every node linked to an output of this node.
 
@@ -85,7 +99,7 @@ class bNCNodeDefault:
 
 
 # Custom node type
-class DatacubeImport(bpy.types.Node, bNCNodeDefault):
+class DatacubeImport(bNCNodeDefault, bpy.types.Node):
     """Node that opens a NetCDF, GRIB or Zarr datacube from a path or pattern.
 
     The loaded :class:`xarray.Dataset` is exposed to downstream nodes through
@@ -159,7 +173,7 @@ class DatacubeImport(bpy.types.Node, bNCNodeDefault):
         datastruct.datafile = ""
 
 
-class DatacubeCoords(bpy.types.Node, bNCNodeDefault):
+class DatacubeCoords(bNCNodeDefault, bpy.types.Node):
     """Node that exposes every coordinate of the dataset as a string output.
 
     The outputs follow the linked dataset: linking another one replaces them,
@@ -196,7 +210,7 @@ class DatacubeCoords(bpy.types.Node, bNCNodeDefault):
 VARIABLE_OUTPUT = "Variable"
 
 
-class DatacubeVariable(bpy.types.Node, bNCNodeDefault):
+class DatacubeVariable(bNCNodeDefault, bpy.types.Node):
     """Node that exposes the variables of the dataset as string outputs.
 
     Up to :data:`blendernc.utils.MAX_VARIABLE_OUTPUTS` variables, each one
@@ -297,7 +311,7 @@ def _rebake_grid(node, context):
         node.bake()
 
 
-class DatacubeGrid(bpy.types.Node, bNCNodeDefault):
+class DatacubeGrid(bNCNodeDefault, bpy.types.Node):
     """Node that bakes a mesh from coordinates linked to its X, Y and Z inputs.
 
     Coordinates over two dimensions give a grid; X and Y over one shared
@@ -486,7 +500,7 @@ def _update_node(node, context):
         node.update()
 
 
-class DatacubeSlice(bpy.types.Node, bNCNodeDefault):
+class DatacubeSlice(bNCNodeDefault, bpy.types.Node):
     """Node that keeps a range of positions along one coordinate.
 
     The input takes a variable or a datacube, and the output is of the same
@@ -713,7 +727,7 @@ class DatacubeSlice(bpy.types.Node, bNCNodeDefault):
         return values
 
 
-class DatacubeSelect(bpy.types.Node, bNCNodeDefault):
+class DatacubeSelect(bNCNodeDefault, bpy.types.Node):
     """Node that selects a single index along a coordinate of a variable.
 
     The selection is recorded in the data item's ``slicing`` string as
@@ -784,7 +798,12 @@ class PointTextureNode(bNCNodeDefault):
     write is refused, and the reason is shown on the node and written to the
     log. Linking another variable, or unlinking it, removes the attribute
     written before. "Apply Material" colours the object from the attribute.
-    Subclasses say which values to write in :meth:`_point_values`.
+    Subclasses say which field to write in :meth:`_field`.
+
+    Blender updates a node once per path that reaches it and per link edit,
+    so one change in the tree can update a texture node several times. The
+    node records what it wrote (:meth:`_write_key`) and skips a write that
+    would put the same values on the mesh again, without reading the data.
     """
 
     message: bpy.props.StringProperty(
@@ -795,6 +814,10 @@ class PointTextureNode(bNCNodeDefault):
     written: bpy.props.StringProperty(
         name="Written attribute",
         description="Point attribute this node last wrote onto the object",
+        default="",
+    )
+    written_key: bpy.props.StringProperty(
+        description="What the attribute last written holds (see _write_key)",
         default="",
     )
 
@@ -819,7 +842,41 @@ class PointTextureNode(bNCNodeDefault):
         obj = socket.default_value if socket else None
         if self.written and obj is not None and obj.data is not None:
             delete_point_attribute(obj.data, self.written)
-        self.written = ""
+        self.written = self.written_key = ""
+
+    def _write_key(self, obj, variable, detail):
+        """What writing ``variable`` onto ``obj`` puts on the mesh, as a string.
+
+        That is the object, its mesh and vertex count, the variable, the
+        dataset, the slicing, ``detail`` (the step of an animation) and the
+        "Lock range" setting, which decides whether the range is rewritten.
+        """
+        datastruct = self.BNC_datastructs[0]
+        mesh = obj.data
+        return repr(
+            (
+                obj.name,
+                mesh.name,
+                len(mesh.vertices),
+                variable,
+                datastruct.filename,
+                datastruct.slicing,
+                detail,
+                range_locked(),
+            )
+        )
+
+    def _holds(self, obj, variable, *keys):
+        """True when ``obj`` still has the attribute written under one of ``keys``.
+
+        A rebaked grid loses its attributes, so it is always written again.
+        """
+        attr = obj.data.attributes.get(variable)
+        return (
+            self.written_key in keys
+            and attr is not None
+            and len(attr.data) == len(obj.data.vertices)
+        )
 
     def update(self):
         """Drop the attribute when the variable is unlinked, then write it."""
@@ -842,22 +899,35 @@ class PointTextureNode(bNCNodeDefault):
         if self.written != variable:
             self._delete_written()  # a new variable replaces the old attribute
 
-        values, self.message = self._point_values(obj, variable)
-        if values is None:
+        field, detail, self.message = self._field(obj, variable)
+        if field is None:
             logger.warning(f"{self.name}: {self.message.replace(chr(10), ' ')}")
             return
+        key = self._write_key(obj, variable, detail)
+        if self._holds(obj, variable, key):
+            return  # the same values are on the mesh already
+        values = field_to_point_values(field, mesh_grid_dims(obj.data))
         write_field_range(obj.data, values, locked=range_locked())
         write_point_attribute(obj.data, variable, values)
-        self.written = variable
+        self.written, self.written_key = variable, key
         keep_tree_on_save(self)
         logger.info(f"{self.name}: wrote {variable} onto {obj.name}")
 
-    def _point_values(self, obj, variable):
-        """``(values, "")`` with one value per vertex, or ``(None, message)``."""
+    def _field(self, obj, variable):
+        """``(field, detail, "")`` to write onto ``obj``, or ``(None, "", message)``.
+
+        ``field`` is lazy and spans the mesh; ``detail`` goes into the
+        :meth:`_write_key`.
+        """
         raise NotImplementedError
 
 
-class DatacubeAnimateTexture(bpy.types.Node, PointTextureNode):
+# Ends the written key of an animation frame that left the range alone (an
+# unlocked range follows the frame an update writes, not the frames played).
+VALUES_ONLY = "|values only"
+
+
+class DatacubeAnimateTexture(PointTextureNode, bpy.types.Node):
     """Node that animates a variable as a point attribute on a mesh.
 
     The variable has one dimension more than the grid: 3-D over a grid, 2-D
@@ -878,21 +948,24 @@ class DatacubeAnimateTexture(bpy.types.Node, PointTextureNode):
     )
     bl_icon = "EXPERIMENTAL"
 
-    def _point_values(self, obj, variable):
-        """The frame shown of the variable, or why it cannot be animated."""
-        datastruct = self.BNC_datastructs[0]
-        data, dim, message = animated_field(datastruct, obj, variable)
+    def _field(self, obj, variable, frame=None):
+        """The step shown at ``frame`` (the scene's by default), or why not."""
+        data, dim, message = animated_field(self.BNC_datastructs[0], obj, variable)
         if data is None:
-            return None, message
-        frame = animation_frame(data, dim, bpy.context.scene.frame_current)
-        return field_to_point_values(frame, mesh_grid_dims(obj.data)), ""
+            return None, "", message
+        if frame is None:
+            frame = bpy.context.scene.frame_current
+        step = animation_step(data, dim, frame)
+        return animation_frame(data, dim, frame), f"{dim}={step}", ""
 
     def write_frame(self, frame):
         """Write frame ``frame`` of the variable onto the mesh, range untouched.
 
         A variable the node has not written yet is first written in full by
         :meth:`update`, which also stores its range; a refused one is skipped
-        silently, so playback never breaks.
+        silently, so playback never breaks. A step already on the mesh is not
+        written again: ``render_pre`` follows the frame change of every
+        rendered frame, and frames past the last step all show that step.
 
         Returns
         -------
@@ -906,17 +979,19 @@ class DatacubeAnimateTexture(bpy.types.Node, PointTextureNode):
         if self.written != variable:
             self.update()
             return self.written == variable
-        data, dim, _ = animated_field(self.BNC_datastructs[0], obj, variable)
-        if data is None:
+        field, detail, _ = self._field(obj, variable, frame)
+        if field is None:
             return False
-        values = field_to_point_values(
-            animation_frame(data, dim, frame), mesh_grid_dims(obj.data)
-        )
+        key = self._write_key(obj, variable, detail)
+        if self._holds(obj, variable, key, key + VALUES_ONLY):
+            return False
+        values = field_to_point_values(field, mesh_grid_dims(obj.data))
         write_point_attribute(obj.data, variable, values)
+        self.written_key = key if range_locked() else key + VALUES_ONLY
         return True
 
 
-class DatacubeTexture(bpy.types.Node, PointTextureNode):
+class DatacubeTexture(PointTextureNode, bpy.types.Node):
     """Node that writes a variable onto an object as a point attribute.
 
     The variable spans the dimensions of the grid: 2-D over a grid, 1-D
@@ -933,12 +1008,10 @@ class DatacubeTexture(bpy.types.Node, PointTextureNode):
     bl_label = "Datacube Texture"  # Name that will appear on the node in the editor
     bl_icon = "EXPERIMENTAL"
 
-    def _point_values(self, obj, variable):
+    def _field(self, obj, variable):
         """The variable, or why it cannot be written onto ``obj``."""
         data, message = texture_field(self.BNC_datastructs[0], obj, variable)
-        if data is None:
-            return None, message
-        return field_to_point_values(data, mesh_grid_dims(obj.data)), ""
+        return data, "", message
 
 
 def _apply_vertical_scale(node, context):
@@ -948,7 +1021,7 @@ def _apply_vertical_scale(node, context):
         stretch_vertically(obj, node)
 
 
-class DatacubeVolume(bpy.types.Node, bNCNodeDefault):
+class DatacubeVolume(bNCNodeDefault, bpy.types.Node):
     """Node that turns a 3-D or 4-D variable into a Volume object.
 
     The variable is written to OpenVDB files read by a Blender Volume:
@@ -1178,7 +1251,7 @@ def _describe_value(socket):
     return repr(value)
 
 
-class DebugNode(bpy.types.Node, bNCNodeDefault):
+class DebugNode(bNCNodeDefault, bpy.types.Node):
     """Node that displays whatever is connected to it.
 
     It takes a link from an output of any type (datacube, variable name,
@@ -1221,7 +1294,7 @@ class DebugNode(bpy.types.Node, bNCNodeDefault):
         pass
 
 
-class DatacubeSubsample(bpy.types.Node, bNCNodeDefault):
+class DatacubeSubsample(bNCNodeDefault, bpy.types.Node):
     """Node that lowers resolution by striding a coordinate.
 
     Appends a ``"*|<coordinate>|0::<step>,"`` record to the data item's
@@ -1281,7 +1354,7 @@ class DatacubeSubsample(bpy.types.Node, bNCNodeDefault):
         self.refresh_downstream()
 
 
-class DatacubeResolution(bpy.types.Node, bNCNodeDefault):
+class DatacubeResolution(bNCNodeDefault, bpy.types.Node):
     """Node that lowers the horizontal resolution of the dataset.
 
     Every dimension identified by :func:`blendernc.utils.get_surface_dims`
