@@ -2,10 +2,13 @@
 
 Findings from a re-read of every module, test, doc and CI file on
 2026-11-13 (branch `Blender5.2`), re-checked on 2026-11-17 (branch
-`voxel` at `5dff8cb`). The section 1 work and the two crash fixes done on
-2026-11-17 are listed under "Resolved" at the end. It covers design,
-robustness, cleanup, tests and docs. Line numbers refer to the working tree
-after that work.
+`voxel` at `5dff8cb`) and on 2026-12-05 (branch `docs` at `0f42c05`).
+The 2026-12-05 pass removed the items already done (see "Resolved" at the
+end), updated the line numbers, and added section 9 on performance,
+measured headless in Blender 5.2 and on `blendernc.core` alone. It covers
+design, robustness, cleanup, tests, docs and performance. Line numbers
+refer to the working tree after the 2026-12-05 fix of trees lost on save
+(see "Resolved").
 
 
 ## 1. Work in progress to finish
@@ -14,8 +17,8 @@ after that work.
   - Nothing packs the VDB files into the .blend file. In an unsaved file
     they go to Blender's temporary folder, and the node only warns (the
     chosen behaviour); nothing moves them when the file is first saved.
-  - Curvilinear resampling (`volume_utils.curvilinear_placement`,
-    `volume_utils.py:544`) is nearest neighbour at the source resolution,
+  - Curvilinear resampling (`core.volume.curvilinear_placement`,
+    `core/volume.py:623`) is nearest neighbour at the source resolution,
     and it treats longitude as a plain number: a grid that crosses the
     dateline (179° to -179°) is resampled over the whole -180 to 180 range.
   - "Lock range" (on by default) keeps the stored range when the
@@ -24,10 +27,10 @@ after that work.
     coloured with the old one's range. The lock could store which
     variable the range belongs to and only hold it for that variable.
   - Releasing "Lock range" recomputes the texture ranges
-    (`utils.update_lock_range`, `utils.py:1500`) but not the volume
+    (`utils.update_lock_range`, `utils.py:546`) but not the volume
     ranges, which wait for the next bake.
   - A node's VDB sub-folder is named after its tree and itself
-    (`vdb_directory`, `volume_utils.py:744`); renaming either leaves the
+    (`vdb_directory`, `volume_utils.py:200`); renaming either leaves the
     old folder behind.
   - Add more property types, for example temperature, and velocities. In
     the case of velocities, we will need a supplementary node that merges
@@ -37,8 +40,8 @@ after that work.
   bakes `lon(ncells)`/`lat(ncells)` into Delaunay triangles,
   `core/points.py`).
   - The Datacube Volume node refuses scattered points
-    (`volume._refuse_scattered_points`). They could be resampled onto a
-    regular lon/lat grid by nearest neighbour, as
+    (`core.volume._refuse_scattered_points`). They could be resampled
+    onto a regular lon/lat grid by nearest neighbour, as
     `curvilinear_placement` already does for 2-D coordinates.
   - Laid out flat, a geographic mesh has a one-triangle gap along the
     antimeridian, and a small hole at a pole, because the triangles that
@@ -59,27 +62,63 @@ after that work.
 
 ## 2. Robustness
 
+- **Caches outlive the file.** No `load_pre` or `load_post` handler is
+  registered (`blendernc.py:97-103`), and Blender does not call a node's
+  `free` when another file is loaded. Checked: after `wm.read_homefile`,
+  `BNC_data.dict` still held the previous file's dataset, so its files
+  stay open until Blender quits. `_PLACEMENTS` (`volume_utils.py:144`)
+  and `_ENUM_ITEMS` (`utils.py:241`) are keyed by `as_pointer()`, which
+  changes when a file is loaded and can change on undo, and their old
+  entries are never dropped. A curvilinear placement holds two arrays
+  with one entry per voxel column (`flat` and `outside`, about 80 MB for
+  a 4320 x 2041 grid). A `load_pre` handler that clears the three would
+  stop the leak, and keying placements by tree and node name would also
+  survive an undo.
+- **A failed volume bake leaves the object without files.**
+  `bake_volume` bumps `bake_token` and `baked_placement`
+  (`volume_utils.py:481-483`) and deletes the node's VDB files
+  (`volume_utils.py:486`) before it writes the new ones. If a write fails
+  (disk full, no permission), the Volume still points at the deleted files
+  and renders empty. The new files have new names, so writing them first,
+  pointing the Volume at them, then removing the others with
+  `remove_vdb_files(directory, keep=...)` would leave the last good bake
+  in place.
+- **Opening several files relies on defaults xarray is changing.**
+  `load_dataset` (`core/dataset.py:87`) passes only the engine to
+  `xr.open_mfdataset`. xarray 2026.9 warns on every multi-file open that
+  `coords` will default to `"minimal"` instead of `"different"`, which is
+  "likely to lead to different results". Choosing `data_vars`, `coords`,
+  `compat` and `join` explicitly keeps the result the same across xarray
+  versions. For model output split along time, where every file holds
+  the same grid, `data_vars="minimal", coords="minimal",
+  compat="override", join="override"` also skips comparing the
+  coordinates of every file: 60 small files opened in 351 ms against
+  418 ms with the defaults, and in 290 ms with `parallel=True` added.
 - **Shared mutable cache on a class attribute.** `BNC_data.dict`
-  (`properties.py:26`) is one `defaultdict` for every node in every file;
-  `initialize_BNC_datastructs` (`decorators.py:282`) assigns `item.dict`
-  on a transient `PropertyGroup` wrapper, so the per-item assignment has no
-  lasting effect. A small cache module (`get`, `put`, `drop`, keyed by the
-  full path, with reference counts) would make the lifetime explicit.
-- **Read paths create data.** `_get_ui_node` (`ui.py:128-131`) and both
-  panel draw functions (`panels_draw.py:42, 80`) call
-  `create_blenderncnodetree`, so drawing a drop-down or the panel can
-  create a node group. Look the tree up with `bpy.data.node_groups.get` in
-  read paths.
+  (`properties.py:25`) is one `defaultdict` for every node in every file;
+  `initialize_BNC_datastructs` (`decorators.py:291`) assigns `item.dict`
+  on a transient `PropertyGroup` wrapper (`decorators.py:301`), so the
+  per-item assignment has no lasting effect. A small cache module (`get`,
+  `put`, `drop`, keyed by the full path, with reference counts) would make
+  the lifetime explicit, and would be the place for the `load_pre`
+  clean-up above.
+- **Read paths create data.** `_get_ui_node` (`ui.py:128-131`), called by
+  the panel's enum callbacks, and both panel draw functions
+  (`panels_draw.py:42, 80`) call `create_blenderncnodetree`, so drawing a
+  drop-down or the panel can create a node group. Look the tree up with
+  `bpy.data.node_groups.get` in read paths.
 - **`create_blenderncnodetree` ignores the tree type.** It returns any
-  group with the requested name (`node_utils.py:136-137`). Only the 3D
+  group with the requested name (`node_utils.py:158-159`). Only the 3D
   view panel still looks its tree up this way (`ui.py`, `panels_draw.py`),
   so a geometry node group called like `UI_NODE_TREE` would be taken for
   the panel's tree. Check `bl_idname`, and pick a new name when the
   existing group has another type.
-- **`get_grid_coords` has no missing-key handling.** `utils.py:398`
+- **`get_grid_coords` has no missing-key handling.** `utils.py:473`
   passes the socket value to `get_data_from_datastruct`, which indexes
-  `dataset[var_name]` (`utils.py:358`). A renamed coordinate raises
-  `KeyError`, and an unloaded dataset raises `TypeError`.
+  `dataset[var_name]` (`utils.py:433`). A renamed coordinate raises
+  `KeyError`, and an unloaded dataset raises `TypeError`. `report_errors`
+  only turns `ValueError` and `OSError` into a report, so both end as a
+  traceback.
 - **`_clear_default_values` matches on `bl_label`.** `decorators.py:63`
   compares `input_socket.bl_label != "Object"`; `isinstance(socket,
   bpy.types.NodeSocketObject)` is the stable test.
@@ -87,15 +126,17 @@ after that work.
   and `locations` (`node_utils.py:16-45`) are parallel module constants, as
   are `COLORBAR_MATERIAL_NODES` and `COLORBAR_MATERIAL_LOCATIONS`
   (`shader_utils.py:248-264`); `texture_material` and `volume_material`
-  extend `RANGE_NODE_LOCATIONS` by hand (`shader_utils.py:89, 336`).
+  extend `RANGE_NODE_LOCATIONS` by hand (`shader_utils.py:89, 337`).
   `create_nodes` uses `zip(strict=True)`, so a node added to one list but
   not the other raises. Put the location inside each entry.
 - **Grid and Volume nodes run operators from `update`.**
-  `DatacubeGrid.update` and `DatacubeVolume.update` call `bpy.ops` to
-  rebake (`nodes.py:366, 963`); the operator creates objects, applies
-  modifiers and calls `update()` again. `decorators.py:160-163` notes that
-  Blender is still walking the tree during `update` and moves link edits
-  to a timer for that reason. Rebakes could be deferred the same way.
+  `DatacubeGrid.update` (through `bake`) and `DatacubeVolume.update` call
+  `bpy.ops` to rebake (`nodes.py:426, 1151`), and so does the grid's Max
+  Edge callback (`_rebake_grid`, `nodes.py:294`). The operator creates
+  objects, applies modifiers and calls `update()` again.
+  `decorators.py:160-163` notes that Blender is still walking the tree
+  during `update` and moves link edits to a timer for that reason.
+  Rebakes could be deferred the same way.
 
 ## 3. Design and architecture
 
@@ -107,61 +148,25 @@ after that work.
   coordinates). A Slice fed a datacube or a coordinate, and Resolution,
   reach the grid; Subsample could take a datacube the same way. Volumes
   are unaffected: they read their coordinates from the sliced variable.
-- **`decorators.py` contains UI logic.** `_create_UI_nodes`
-  (`decorators.py:302-336`) builds the node tree, toggles panel draw
-  functions and reads scene properties; it belongs with the operators or
-  in a `ui.py` module.
-- **`check_if_node_tree_exists` does three unrelated things**
-  (`decorators.py:362-380`), depending on `bl_idname`. For the UI property
-  group it builds nodes and never calls the wrapped function. For the
-  import operator it resolves the node through `_use_import_node`. For
-  nodes it only resolves names. `_use_import_node` and the Apply Material
-  operator, which now resolves its own defaults, show the explicit style
-  the remaining branches could follow.
-- **`create_nodes` mutates its input.** It writes `"node"` into each
-  entry and may add a `"NodeGroupOutput"` entry (`node_utils.py:185,
-  194`). `_create_UI_nodes` passes the module constant `basic_nodes`
-  (`decorators.py:325`), so stale node references survive across trees
-  and reloads. The material helpers build a fresh mapping on each call,
-  and `colorbar_material` and `_new_colormap_group` copy theirs first
-  (`shader_utils.py:297`, `shader_nodes.py:39`). Returning a new mapping
-  would make those copies unnecessary.
-- **`utils.py` mixes pure helpers with `bpy` code.** `name_match`,
-  `find_common_name`, `dataset_engine`, the slicing codec and
-  `_merge_selector`, `clamp_index_range`, `value_index_range`,
-  `format_coord_value`, `get_surface_dims`, `get_2D_coords` and its
-  handlers, `grid_dims`, `stack_2D_coords`, `extract_dimensions_of_grid`,
-  `find_coord_matches`, `suggested_stride`, `field_to_point_values`,
-  `field_range` and `texture_field_error` need no Blender, nor do
-  `axis_spacing`, `nearest_positions`, `axis_placement`,
-  `curvilinear_placement`, `volume_layout` and `frame_array` in
-  `volume_utils.py`. A `bpy`-free module would allow fast `pytest` unit
-  tests and shrink `utils.py`, which has grown to 1822 lines.
-- **`utils.py` imports `panels_draw`** (`utils.py:22`), while
-  `properties.py` imports `utils` and `decorators.py` imports
-  `panels_draw` and `node_utils`. The UI callbacks (`update_*_UI`,
-  `_get_ui_node`, `sync_texture_section`) would sit better in a `ui.py`
-  next to `panels_draw.py`. That module, or `node_utils.py` next to
-  `UI_NODE_TREE`, could also own the `UI_*_NODE` labels; they live in
-  `utils.py` now, so `panels_draw.py` repeats the literals "BLENDERNC",
-  "Datacube Coords" and "Datacube Resolution" (`panels_draw.py:37, 41,
-  83-84`).
-- **`get_possible_coordinates_UI` depends on the layout of `get_dims`.**
-  `utils.py:561-563` drops the separator and overwrites the header; a
-  parameter on `get_dims` would remove the coupling.
 - **The datacube path lives in three places** (`datacube_file` on the
   node, `datacube_file` on the scene properties, `datafile` on the data
-  item) and is synced by hand in `Import_OT_mfdataset.execute`
-  (`operators.py:83-89`), `_create_UI_nodes` (`decorators.py:333`) and
-  `DatacubeImport.update` (`nodes.py:124-136`).
-- **Two step properties.** `BlenderNC_UI_Properties.step`
-  (`properties.py:57`) mirrors `DatacubeResolution.step` through
-  `update_step_UI` (`utils.py:686-700`). The panel already draws the
-  node's `suggested_step` directly (`panels_draw.py:83`); drawing its
-  `step` the same way would remove the mirror.
+  item). The import operator writes the scene's path for the panel's
+  import node and the node's path otherwise (`operators.py:99-102`),
+  `build_ui_tree` copies the scene's path to the node (`ui.py:89`), and
+  `store_dataset` records it on the data item (`utils.py:98-106`, called
+  from `DatacubeImport.load` and `update`, `nodes.py:125-152`).
 
 ## 4. Dead code and cleanup
 
+- **Copies of `core.slicing` helpers are left in `utils.py`.**
+  `clamp_index_range`, `value_index_range`, `format_coord_value`,
+  `_decode_selector` and `parse_slicing` (`utils.py:348-418`) repeat
+  `core/slicing.py:111-181`. Every caller imports the `core` versions, so
+  the copies can go, with the `SLICING_FIELD_SEP` and
+  `SLICING_RECORD_SEP` imports only they use, and the empty "Surface
+  dimensions" banner (`utils.py:439-442`) left by the move.
+- `core.grid.find_coord_matches` (`core/grid.py:438`) is only called by
+  its unit test.
 - Public names kept on purpose: `get_2D_coords`, `bNC_update_attributes`
   (registered handler) and `BNC_datastructs` (stored in .blend files).
   Rename them only with a migration.
@@ -175,24 +180,35 @@ after that work.
 - `BlenderNCNodeTree.poll` always returns `True` (`nodetree.py:17-26`),
   so the editor type appears in every file.
 - `BlenderNCNodeImport` and `BlenderNCNodeSelection` both add the
-  `DatacubeVariable` node under different labels (`menus.py:31, 64`).
+  `DatacubeVariable` node under different labels (`menus.py:30, 63`).
+- The import operator's file filter (`operators.py:54`) lists `.nc`,
+  `.grib` and `.zarr`, but `load_dataset` also reads `.grib2`, `.grb` and
+  `.grb2` (`DATASET_ENGINES`, `core/dataset.py:41-47`), which the file
+  browser then hides. Building the filter from `DATASET_ENGINES` keeps the
+  two in step.
 
 ## 6. Testing
 
 - **Some assertions still compare sorted arrays**, so a transposed field
-  would pass them: `assert_frame_attribute`, `test_xy_variable_as_z` and
-  `test_xy_static_texture` (`synthetic_grid.test.py:288-329`).
+  would pass them: `assert_frame_attribute`, `test_xy_variable_as_z`,
+  `test_xy_static_texture` and
+  `test_animate_texture_writes_frame_shown_and_its_range`
+  (`synthetic_grid.test.py:357, 368, 389, 863`).
   `test_field_values_follow_vertices_for_both_dim_orders` already compares
   in mesh order with `field_at_vertices`; the older tests could use it too.
+- No test counts how often a node does its work. A counter around
+  `write_point_attribute`, as used for section 9, would keep the
+  redundant writes from coming back once they are fixed.
 - `tests/ui_panel.test.py` covers a single 2-D dataset: it never changes
   file, and links Z only in the failing-bake case.
-- `tests/build-test.sh:24-27, 59` still runs a `test_nolib` pass that
+- `tests/build-test.sh:25-27, 59` still runs a `test_nolib` pass that
   matches no files; drop it or add the tests it was meant to run.
 - `tests/unit/test_core.py` runs `blendernc.core` under `pytest`
-  without Blender (46 tests). `get_2D_coords`, `stack_2D_coords`,
-  `extract_dimensions_of_grid`, `vertical_placement`,
-  `curvilinear_placement` and `frame_array` still have no direct unit
-  tests; the Blender tests cover them through the nodes.
+  without Blender (45 test functions, five of them parametrized).
+  `get_2D_coords`, `stack_2D_coords`, `extract_dimensions_of_grid`,
+  `merge_slicings`, `vertical_placement`, `curvilinear_placement` and
+  `frame_values` still have no direct unit tests; the Blender tests cover
+  them through the nodes.
 
 ## 7. Documentation
 
@@ -202,11 +218,18 @@ after that work.
   `decorators`, `node_utils`, `menus`, `nodetree`, `properties`,
   `panels_draw`, `volume_utils`, `shader_utils` or `shader_nodes`, so
   about half of the numpydoc docstrings are not rendered.
-- The user guides do not mention the Colormap shader node or the Debug
-  node. The node editor's Settings panel ("Lock range") is only mentioned
-  in the Datacube Volume section, not for textures.
-- `in_depth_guide.rst` has five commented-out image placeholders (marked
-  TODO) for the Datacube Slice and Datacube Volume sections, waiting for
+- The user guides do not mention the Debug node, and the Colormap shader
+  node only shows up in a figure caption (`nodetree_guide.rst:192`). The
+  node editor's Settings panel ("Lock range") is only mentioned in the
+  Datacube Volume section (`in_depth_guide.rst:443`), not for textures.
+- `nodetree_guide.rst` puts the Datacube Volume node in a "Volume"
+  sub-menu (lines 43 and 220). There is no such sub-menu; the node is
+  under "Grid" (`menus.py:50`).
+- `nodetree_guide.rst` has three sections that still read "WIP" (lines
+  222, 228 and 233: the end of the 3-D volume walk-through, 4-D datacubes
+  and unstructured grids).
+- `in_depth_guide.rst` has nine commented-out image placeholders (marked
+  TODO, lines 27, 95, 103, 160, 210, 244, 314, 361 and 447), waiting for
   UI screenshots.
 - Type hints are absent throughout; adding them to the pure helpers would
   let `autodoc_typehints = "description"` do useful work.
@@ -220,10 +243,98 @@ after that work.
 - ci(pre-commit.ci) always fails the Lint Commit. Brainstorm a way to fix it,
   either ignore it in the commitlint test, or change simplify the message of
   pre-commit.ci.
+  - Cause, found on 2026-12-05 from `97bb529`: the header passes, but
+    pre-commit.ci adds the list of updated hooks as the body, one line
+    per hook with two URLs (137 characters there), and
+    `@commitlint/config-conventional` fails any body line over 100
+    characters (`body-max-line-length`). `autoupdate_commit_msg` in
+    `.pre-commit-config.yaml` only sets the header. Lowering the rule to a
+    warning in `.commitlintrc.yml`, as is already done for
+    `header-max-length`, would let these commits through and keep the hint
+    for others: `body-max-line-length: [1, 'always', 100]`. Check it with
+    `npx commitlint --from 97bb529~1 --to 97bb529` before pushing.
+
+## 9. Performance
+
+Measured on 2026-12-05 on a 10-core Mac: headless Blender 5.2 for the
+node behaviour, plain Python for `blendernc.core`. The development setup
+loads the add-on twice, which registers every handler twice; the handler
+counts below are per registration, as a user would see them.
+
+- **One panel click writes the texture eight times.** Every node's
+  `update` ends with `refresh_downstream` (`nodes.py:75`), which runs
+  `update` on the nodes after it, and Blender also runs `update` on every
+  node of the tree after each link edit. A node is therefore updated
+  once per path that reaches it, for each link edit, and the texture node
+  reads the variable and writes it every time
+  (`PointTextureNode._write_texture`, `nodes.py:835`). On a 1000 x 1000
+  grid, picking a variable in the 3D view panel wrote it 8 times, and
+  picking another one wrote it 8 times again, with no bake. Here each
+  write took a few milliseconds from a local file, but each one reads the
+  variable again, so a large or compressed variable is read 8 times per
+  click. Storing what was last written (object, vertex count, variable,
+  slicing, dataset) and skipping an unchanged write, as the Volume node
+  does with `baked_signature`, would remove the repeats. Calling
+  `refresh_downstream` only when a node's output or data item changed
+  would cut the cascade itself.
+- **Animated textures rewrite frames they already show.** Both
+  `frame_change_pre` and `render_pre` run `bNC_update_attributes`
+  (`blendernc.py:97-103`), and `write_frame` (`nodes.py:890`) reads and
+  writes the frame each time. Rendering three frames wrote the attribute
+  7 times for 3 distinct frames: 4 frame changes (one restores the frame
+  afterwards) and 3 render starts. Stepping through frames 0 to 9 of a
+  5-step variable wrote it 10 times, though frames 5 to 9 all show the
+  last step. Remembering the step each node wrote last, with its variable
+  and slicing, would make the repeats free. `render_pre` is still needed
+  for a single-frame render, which has no frame change.
+  `get_all_nodes_by_idname` (`node_utils.py:66`), which both handlers run
+  on every frame, could also skip trees that are not `BlenderNCNodeTree`.
+- **Curvilinear and scattered-point queries use one core.**
+  `curvilinear_placement` (`core/volume.py:658-659`) and
+  `_local_spacing` (`core/points.py:127`) call `cKDTree.query` without
+  `workers`. For a 1000 x 1000 curvilinear grid the placement took 1.2 s,
+  1.07 s of it in the two queries; with `workers=-1` the queries took
+  0.18 s.
+- **A volume frame needs several times its size in memory.**
+  `frame_values` and `frame_grids` (`core/volume.py:256-311`) make a
+  float32 copy, an infinity mask, a finiteness mask, a float32 mask, a
+  copy without NaN and possibly a contiguous copy, and
+  `interpolate_levels` (`core/volume.py:509`) adds two gathered copies,
+  the blend and a nearest-level copy. Peak memory was 4.3 times the
+  float32 frame without resampling, and 9.5 times in True depth mode
+  (which doubled the levels here), not counting the array read from the
+  file. For a global 1/12° frame of 4320 x 2041 x 50 (1.8 GB in float32)
+  that is about 7.5 and 17 GB. Replacing missing values in place
+  (`np.copyto` with `where=`), taking the mask from one finiteness test
+  and interpolating the levels in slabs along x would bring it closer to
+  two frames.
+- **An all-frames volume bake reads the variable twice.** Unless "Lock
+  range" holds a stored range, `bake_range` (`volume_utils.py:479`) reads
+  the whole variable for its minimum and maximum, then the frame loop
+  (`volume_utils.py:489`) reads it again. On a 12-frame 400 x 300 x 20
+  file the range took 28 ms against 98 ms for the frames, read from the
+  disk cache; from a cold disk, a network drive or a remote Zarr store the
+  read dominates. In "Bake all frames" mode the range can be taken from
+  each frame as it is written (before the placement, so it covers every
+  value) and stored on the object after the loop. "Current frame" mode
+  writes one frame and still needs the full pass.
+- Measured and not worth doing: building the grid mesh directly with
+  numpy, as `build_triangle_mesh` does for points, took 57 ms for a
+  1000 x 1000 grid against 29 ms through the two geometry node modifiers
+  of `_bake_mesh_grid` (same positions, faces and edges), so the modifiers
+  stay. Trimming the copies on the texture write path saves about 3 ms per
+  4 million values.
 
 ## Resolved since the first pass
 
 Kept for traceability; all verified against the tree on 2026-11-17.
+
+Removed from section 3 on 2026-12-05, because the 2026-11-17 work below
+("Section 3 design work") had done them: UI logic in `decorators.py`,
+`check_if_node_tree_exists`, `create_nodes` changing its input, `utils.py`
+importing `panels_draw`, `get_possible_coordinates_UI` editing the output
+of `get_dims`, the two step properties, and moving the helpers that need
+no Blender out of `utils.py` (the copies left behind are in section 4).
 
 - `extract_dimensions_of_grid` no longer builds an unhashable key.
 - `get_var` no longer indexes an empty variable list.
@@ -476,3 +587,22 @@ Resolved on 2026-11-26:
   `write_vdb` makes every array C-contiguous float32 before writing. Tests
   `test_mask_lines_up_after_true_depth` and
   `test_frame_grids_are_c_contiguous_after_true_depth`.
+
+Resolved on 2026-12-05:
+
+- **BlenderNC trees are no longer lost on save.** Blender does not save a
+  node group without users, and a BlenderNC tree has none unless a node
+  editor shows it: the 3D view panel's `BLENDERNC` tree and trees made by
+  scripts were dropped on save (checked headless in Blender 5.2), while
+  the grids they baked stayed. A tree now gets a fake user once it has
+  made something: `node_utils.keep_tree_on_save` runs after a grid bake
+  (`operators._record_bake`), a volume bake and a texture write
+  (`PointTextureNode._write_texture`). A tree that made nothing is still
+  not saved. The tree records that it got the fake user
+  (`BlenderNCNodeTree.fake_user_given`), so a fake user the user removes
+  stays removed and later bakes leave it that way. The node tree guide
+  explains this instead of asking users to tick the fake user by hand.
+  Tests in `tests/save_tree.test.py`: a grid, texture, volume and panel
+  bake each give the fake user, an unused tree gets none, a removed one
+  stays removed, and after saving and opening the file the trees that made
+  something are back and the others are gone.

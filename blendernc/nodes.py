@@ -23,7 +23,7 @@ from .decorators import (
     initialize_BNC_datastructs,
     is_single_input_linked,
 )
-from .node_utils import node_updates_enabled, sync_string_outputs
+from .node_utils import keep_tree_on_save, node_updates_enabled, sync_string_outputs
 from .properties import BNC_data
 from .utils import (
     MAX_VARIABLE_OUTPUTS,
@@ -849,6 +849,7 @@ class PointTextureNode(bNCNodeDefault):
         write_field_range(obj.data, values, locked=range_locked())
         write_point_attribute(obj.data, variable, values)
         self.written = variable
+        keep_tree_on_save(self)
         logger.info(f"{self.name}: wrote {variable} onto {obj.name}")
 
     def _point_values(self, obj, variable):

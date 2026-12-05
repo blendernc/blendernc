@@ -82,6 +82,28 @@ def get_all_nodes_by_idname(bl_idname):
                 yield node
 
 
+def keep_tree_on_save(node):
+    """Give the tree of ``node`` a fake user, once, so Blender saves it.
+
+    Blender does not save a node group without users, and a BlenderNC tree
+    has none unless a node editor shows it. Nodes call this once they have
+    made something with the tree: a baked grid or volume, or a written
+    texture. A tree that never made anything is not saved. The tree records
+    that it got the fake user (``fake_user_given``), so a fake user removed
+    by the user afterwards stays removed.
+
+    Parameters
+    ----------
+    node : bpy.types.Node
+        Node that baked or wrote something.
+    """
+    tree = node.id_data
+    if getattr(tree, "fake_user_given", True):
+        return
+    tree.use_fake_user = True
+    tree.fake_user_given = True
+
+
 def create_node(node_tree, node_type, location=(0, 0), name=None):
     """Create a node in a tree, or return the existing one it stands for.
 
