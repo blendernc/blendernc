@@ -2,6 +2,23 @@
 
 <!--next-version-placeholder-->
 
+## v0.14.0 (2026-12-06)
+
+### Features
+
+- Fakeuser for nodetree used
+  ([`72ce728`](https://github.com/blendernc/blendernc/commit/72ce728efbcd9fd1e419030bed0bbe773cff616d))
+
+### Performance Improvements
+
+- Halve volume frame memory, read variables once and stop the update cascade
+  ([`4b3012c`](https://github.com/blendernc/blendernc/commit/4b3012ca8d5d1a145b25b1c6eab444f822f60c28))
+
+- Improve KD-tree with multiple cores, avoid loading multiple times the data, and fix found issue
+  with disconnect_links
+  ([`39f32fa`](https://github.com/blendernc/blendernc/commit/39f32fa398a56b24cab1fb3941e3422163403ca5))
+
+
 ## v0.13.0 (2026-12-03)
 
 ### Continuous Integration
