@@ -201,7 +201,8 @@ refer to the working tree after the 2026-12-06 performance work (see
 - `tests/build-test.sh:25-27, 59` still runs a `test_nolib` pass that
   matches no files; drop it or add the tests it was meant to run.
 - `tests/unit/test_core.py` runs `blendernc.core` under `pytest`
-  without Blender (45 test functions, five of them parametrized).
+  without Blender (45 test functions, five of them parametrized), also in
+  CI (the `unit` job of `.github/workflows/test.yml`).
   `get_2D_coords`, `stack_2D_coords`, `extract_dimensions_of_grid`,
   `merge_slicings`, `vertical_placement`, `curvilinear_placement` and
   `frame_values` still have no direct unit tests; the Blender tests cover
@@ -234,36 +235,11 @@ refer to the working tree after the 2026-12-06 performance work (see
 
 ## 8. CI
 
-- The unit tests of `blendernc.core` (`python -m pytest`, configured in
-  `pyproject.toml`; needs numpy, xarray, scipy and pytest) do not run in
-  CI yet; `.github/workflows/test.yml` only runs the Blender tests.
-- ci(pre-commit.ci) always fails the Lint Commit. Brainstorm a way to fix it,
-  either ignore it in the commitlint test, or change simplify the message of
-  pre-commit.ci.
-  - Cause, found on 2026-12-05 from `97bb529`: the header passes, but
-    pre-commit.ci adds the list of updated hooks as the body, one line
-    per hook with two URLs (137 characters there), and
-    `@commitlint/config-conventional` fails any body line over 100
-    characters (`body-max-line-length`). `autoupdate_commit_msg` in
-    `.pre-commit-config.yaml` only sets the header. Lowering the rule to a
-    warning in `.commitlintrc.yml`, as is already done for
-    `header-max-length`, would let these commits through and keep the hint
-    for others: `body-max-line-length: [1, 'always', 100]`. Check it with
-    `npx commitlint --from 97bb529~1 --to 97bb529` before pushing.
+No CI improvements at the moment.
 
 ## 9. Performance
 
-Measured on 2026-12-05 on a 10-core Mac: headless Blender 5.2 for the
-node behaviour, plain Python for `blendernc.core`. The development setup
-loads the add-on twice, which registers every handler twice; the handler
-counts below are per registration, as a user would see them.
-
-- Measured and not worth doing: building the grid mesh directly with
-  numpy, as `build_triangle_mesh` does for points, took 57 ms for a
-  1000 x 1000 grid against 29 ms through the two geometry node modifiers
-  of `_bake_mesh_grid` (same positions, faces and edges), so the modifiers
-  stay. Trimming the copies on the texture write path saves about 3 ms per
-  4 million values.
+No performance improvements at the moment.
 
 ## Resolved since the first pass
 
@@ -682,3 +658,29 @@ Resolved on 2026-12-06:
   `test_frame_range_counts_values_the_placement_leaves_out`
   (`tests/unit/test_core.py`), and `test_sequence_range_covers_every_frame`
   and `test_live_range_covers_every_frame` (`tests/volume.test.py`).
+- **pre-commit.ci commits no longer fail "Lint Commit Messages".** The
+  autoupdate body has one line per hook with two URLs (137 characters in
+  `97bb529`). The action (`wagoid/commitlint-github-action@v6`) bundles
+  commitlint 19, whose `body-max-line-length` counts those lines against
+  the 100-character limit; the local pre-commit hook has commitlint 21,
+  which passes them, so only CI failed. `firstParent: true` is not an
+  input of the action (every run warned about it), so each push whose
+  range held the bot commit linted it again: its branch, the merge to
+  `master` (`400ede3`) and `master` merged into `unstructured`
+  (`0e858d7`). `commitlint.config.mjs` replaces `.commitlintrc.yml`,
+  because `ignores` takes a function and the action only loads JavaScript
+  configs written as ES modules. It ignores messages starting with
+  `ci(pre-commit.ci):`, which covers the autoupdate and autofix messages
+  of `.pre-commit-config.yaml`; the rules are unchanged, and
+  `firstParent` is gone from the workflow. Checked with commitlint 19.8.1
+  and 21.2.3: the bot commit and the range of the failed `master` push
+  pass, a 120-character body line without a URL still fails under
+  `chore:`, and an unknown type still fails.
+- **The unit tests of `blendernc.core` run in CI.** The `unit` job of
+  `.github/workflows/test.yml` (Python 3.13, after the same `pre_job`
+  skip check as the Blender tests) installs `requirements.txt`, the
+  pinned versions the extension ships, plus pytest, and runs
+  `python -m pytest`. Besides numpy, xarray and scipy, the tests need
+  dask: without it `test_finite_range_skips_infinities` fails on
+  `.chunk()` (`test_core.py:596`). In a clean Python 3.13 venv installed
+  the same way, the 61 tests pass in 20 s.

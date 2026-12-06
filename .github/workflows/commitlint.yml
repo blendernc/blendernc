@@ -10,5 +10,4 @@ jobs:
           fetch-depth: 0
       - uses: wagoid/commitlint-github-action@v6
         with:
-          configFile: ".commitlintrc.yml"
-          firstParent: true
+          configFile: "commitlint.config.mjs"
