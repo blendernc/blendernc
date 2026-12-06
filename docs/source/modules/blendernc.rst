@@ -22,6 +22,7 @@ Submodules
    blendernc.ui
    blendernc.blendernc
    blendernc.handlers
+   blendernc.i18n
    blendernc.messages
    blendernc.operators
    blendernc.panels

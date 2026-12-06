@@ -13,6 +13,7 @@ from .core.grid import (
 )
 from .core.points import scattered_mesh
 from .decorators import is_linked
+from .i18n import UserMessage, local_text, user_message
 from .messages import report_error, report_errors
 from .node_utils import (
     UI_IMPORT_NODE,
@@ -92,7 +93,12 @@ class Import_OT_mfdataset(bpy.types.Operator, ImportHelper):
         import_node = node_tree.nodes.get(self.node_name) if node_tree else None
         if import_node is None:
             return report_error(
-                self, f"Node {self.node_name!r} not found in {self.node_tree!r}."
+                self,
+                UserMessage(
+                    "Node {node!r} not found in {tree!r}.",
+                    node=self.node_name,
+                    tree=self.node_tree,
+                ),
             )
 
         datacube_path = get_datacube_path(self.directory, self.files)
@@ -104,7 +110,9 @@ class Import_OT_mfdataset(bpy.types.Operator, ImportHelper):
         # A path the panel cannot match never reaches its import node, which
         # then still holds the previous dataset.
         if datastruct.datafile != datacube_path or get_dataset(datastruct) is None:
-            return report_error(self, f"Could not open {datacube_path}.")
+            return report_error(
+                self, UserMessage("Could not open {path}.", path=datacube_path)
+            )
         return {"FINISHED"}
 
 
@@ -337,11 +345,11 @@ class Import_OT_CreateVolume(bpy.types.Operator):
                 volume_node, context.scene, self.keep_placement
             )
         except (ValueError, OSError) as exc:
-            volume_node.message = str(exc)
+            volume_node.message = local_text(user_message(exc))
             raise
         volume_node.message = ""
-        volume_node.warning = "\n".join(notes["WARNING"])
-        volume_node.note = "\n".join(notes["INFO"])
+        volume_node.warning = "\n".join(map(local_text, notes["WARNING"]))
+        volume_node.note = "\n".join(map(local_text, notes["INFO"]))
         if not refreshed:
             self._report_notes(notes)
 
@@ -359,7 +367,7 @@ class Import_OT_CreateVolume(bpy.types.Operator):
         """Report each note of a bake on one line, at its level."""
         for level, lines in notes.items():
             for line in lines:
-                report_error(self, line.replace("\n", " "), level)
+                report_error(self, line, level, one_line=True)
 
 
 def _apply_modifier(context, obj, modifier_name):
@@ -412,18 +420,30 @@ class BlenderNCBakeFromAttribute(bpy.types.Operator):
         texture_node = node_tree.nodes.get(node_name) if node_tree else None
         if texture_node is None or texture_node.bl_idname not in TEXTURE_NODE_IDNAMES:
             return report_error(
-                self, f"Texture node {node_name!r} not found in {tree_name!r}."
+                self,
+                UserMessage(
+                    "Texture node {node!r} not found in {tree!r}.",
+                    node=node_name,
+                    tree=tree_name,
+                ),
             )
 
         obj = texture_node.inputs["Object"].default_value
         variable = texture_node.inputs["Variable"].default_value
         if obj is None or obj.type != "MESH":
             return report_error(
-                self, f"{texture_node.name}: link a baked Datacube Grid to Object."
+                self,
+                UserMessage(
+                    "{node}: link a baked Datacube Grid to Object.",
+                    node=texture_node.name,
+                ),
             )
         if not variable or texture_node.written != variable:
-            reason = texture_node.message.replace("\n", " ") or "link a variable."
-            return report_error(self, f"{texture_node.name}: {reason}")
+            reason = texture_node.refusal(obj, variable)
+            message = UserMessage(
+                "{node}: {reason}", node=texture_node.name, reason=reason
+            )
+            return report_error(self, message, one_line=True)
 
         assign_material(obj.data, texture_material(variable))
         return {"FINISHED"}

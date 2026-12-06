@@ -70,6 +70,12 @@ Code conventions
   ``blendernc/messages.py``, which show the message in Blender, write it to
   the log and return ``{"CANCELLED"}``. Helper functions may raise
   ``ValueError``; the operator calling them turns it into a report.
+- **User-facing text.** Write it so it can be translated (see
+  `Translating BlenderNC`_). Messages are ``UserMessage``/``UserError``
+  objects from ``blendernc/i18n.py``: English templates with ``{field}``
+  placeholders, logged in English and shown in the user's language. Never
+  build them with f-strings or ``+``. UI text composed at runtime goes
+  through ``iface_``, drawn with ``translate=False``.
 - **Small functions.** flake8 rejects functions with a complexity above 5.
   Split long functions into small helpers.
 - **Docstrings.** Use the `numpydoc <https://numpydoc.readthedocs.io/>`_
@@ -162,6 +168,109 @@ Commit messages follow
 ``feat: add colormap node``, ``fix: keep material after rebake`` or
 ``docs: simplify quickstart``. Releases are versioned from these prefixes, so
 use them consistently.
+
+Translating BlenderNC
+#####################
+
+BlenderNC's interface follows the language chosen in Blender's
+:menuselection:`Preferences --> Interface --> Translation`. The translations
+are gettext catalogs in ``blendernc/locale``, one per Blender locale code
+(``es.po``, ``fr_FR.po`` ...), made from the template ``blendernc.pot``.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Language
+     - Catalog
+     - Status
+   * - Spanish
+     - ``es.po``
+     - Machine draft, needs review
+   * - French
+     - ``fr_FR.po``
+     - Machine draft, needs review
+   * - German
+     - ``de_DE.po``
+     - Machine draft, needs review
+   * - Portuguese (Brazil)
+     - ``pt_BR.po``
+     - Machine draft, needs review
+   * - Japanese
+     - ``ja_JP.po``
+     - Machine draft, needs review
+   * - Simplified Chinese
+     - ``zh_HANS.po``
+     - Machine draft, needs review
+
+Improve a translation
+---------------------
+
+Open the catalog in a gettext editor such as `Poedit <https://poedit.net/>`_
+and edit the translations. Keep every ``{field}`` placeholder exactly as it
+is in the English text, and the line breaks of multi-line messages; the
+unit tests in ``tests/unit/test_i18n.py`` check both. An entry marked
+*fuzzy* is ignored by BlenderNC, so clear the flag once the translation is
+right. When a catalog has been reviewed, update the table above.
+
+To see the result, reload BlenderNC and switch Blender's language. Node
+names are only translated for nodes added afterwards, and messages already
+shown on a node change language the next time the node updates.
+
+Sockets of Blender's own types (the ``Variable`` and ``Object`` inputs, the
+outputs named after a dataset's variables) are labelled by Blender, with
+Blender's catalog: BlenderNC cannot change how they are translated. Blender's
+Japanese and Chinese catalogs, for instance, translate "Variable" as
+"changeable".
+
+Update the catalogs after changing the code
+-------------------------------------------
+
+``update_translations.py`` collects every user-facing string, rewrites the
+template and merges it into the catalogs: translations are kept, new strings
+are added untranslated and removed ones are dropped. Run it in Blender from
+the repository root:
+
+.. code-block:: bash
+
+    PYTHONPATH=. blender --addons blendernc -b --python update_translations.py
+
+It then prints how much of each catalog is translated, and the strings
+Blender translates itself. In the default context Blender's own translation
+wins over BlenderNC's: "Settings" is shown as Blender says it, which keeps
+the terminology consistent. When Blender's word means something else in
+BlenderNC (Blender's Spanish for "Index" is "Identificador", a slice index
+is an "Índice"), give the property ``translation_context=BNC_CONTEXT``, or
+pass ``text_ctxt=BNC_CONTEXT`` to the layout call, and run the tool again.
+
+The test suite runs ``update_translations.py --check``, which fails when the
+template is missing strings of the code.
+
+Write translatable code
+-----------------------
+
+Blender translates class labels, property names and descriptions, enum
+items and constant ``text=`` arguments by itself. The rest needs a hand:
+
+- Messages for the user are ``UserMessage("{name} is {ndim}D.", name=...,
+  ndim=...)``, or ``raise UserError(...)``, one template per line. Pass them
+  to ``report_error``; a node stores ``local_text(message)`` for display.
+- UI text built at runtime: ``iface_("Step {step}").format(step=step)``,
+  drawn with ``translate=False``.
+- Constants shown elsewhere (hint dictionaries, labels in a ``dict``) are
+  marked with ``N_("...")`` so the tool finds them.
+- Enums listing dataset names (variables, coordinates, dimensions) take
+  ``translation_context=DATA_CONTEXT``, so a variable called "Time" is not
+  shown as "Tiempo". Their fixed items are translated in the callback.
+
+Add a language
+--------------
+
+Pick the locale code from ``bpy.app.translations.locales`` and start its
+catalog:
+
+.. code-block:: bash
+
+    PYTHONPATH=. blender --addons blendernc -b --python update_translations.py -- --add it_IT
 
 Documentation
 #############

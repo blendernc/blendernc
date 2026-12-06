@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import bpy
 
+from .i18n import iface_
 from .node_utils import (
     UI_COORDS_NODE,
     UI_NODE_TREE,
@@ -83,7 +84,8 @@ def draw_resolution_grid_and_texture(self, context):
         row = self.layout.row(align=True)
         row.prop(step_node, "suggested_step", text="Suggest step")
         if step_node.suggested_step:
-            row.label(text=f"Step {step_node.step}")
+            text = iface_("Step {step}").format(step=step_node.step)
+            row.label(text=text, translate=False)
         else:
             row.prop(step_node, "step", text="Step")
     self.layout.operator("blendernc.bake_from_attribute", text="Apply Material")

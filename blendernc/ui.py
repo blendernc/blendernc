@@ -12,6 +12,7 @@ import glob
 
 import bpy
 
+from .i18n import UserMessage
 from .messages import report_error
 from .node_utils import (
     UI_COORDS_NODE,
@@ -82,7 +83,8 @@ def build_ui_tree(context, owner=None):
     import_node = node_tree.nodes.get(UI_IMPORT_NODE)
     if not datacube_file or not glob.glob(datacube_file):
         if datacube_file:
-            report_error(owner, f"No file matches {datacube_file!r}.", "WARNING")
+            message = UserMessage("No file matches {path!r}.", path=datacube_file)
+            report_error(owner, message, "WARNING")
         disconnect_links(node_tree, import_node)
         show_section(draw_var_and_coords, False)
         return import_node

@@ -2,6 +2,8 @@
 import bpy
 from bpy.types import NodeSocketFloat
 
+from .i18n import N_
+
 
 class bNCSocketDefault:
     """Base class for all Sockets"""
@@ -60,8 +62,8 @@ class bNCVariableOrDatacubeSocket(bpy.types.NodeSocket):
     def draw(self, context, layout, node, text):
         """Name what is linked: a variable, a datacube, or either."""
         labels = {
-            "NodeSocketString": "Variable",
-            "bNCdatacubeSocket": "xarray datacube",
+            "NodeSocketString": N_("Variable"),
+            "bNCdatacubeSocket": N_("xarray datacube"),
         }
         layout.label(text=labels.get(self._linked_idname(), self.bl_label))
 

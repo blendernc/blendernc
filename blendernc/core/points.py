@@ -19,6 +19,7 @@ import logging
 import numpy as np
 
 from .grid import is_latitude, is_longitude
+from .i18n import UserError
 
 logger = logging.getLogger(__name__)
 
@@ -42,9 +43,12 @@ def _axis_values(entry, dim):
     data = entry["data"]
     if tuple(data.dims) != (dim,):
         spans = ", ".join(map(str, data.dims))
-        raise ValueError(
-            f"{entry['name']} spans ({spans}), the points span ({dim})."
-            "\nLink coordinates over the points only, or select a slice first."
+        raise UserError(
+            "{name} spans ({spans}), the points span ({dim}).",
+            "Link coordinates over the points only, or select a slice first.",
+            name=entry["name"],
+            spans=spans,
+            dim=dim,
         )
     return np.asarray(data.values, dtype=np.float64)
 
@@ -71,9 +75,10 @@ def point_columns(coords, dim):
         dimensions than ``(dim,)``.
     """
     if "X" not in coords or "Y" not in coords:
-        raise ValueError(
-            f"Points along {dim} need an X and a Y coordinate."
-            "\nLink the longitude to X and the latitude to Y."
+        raise UserError(
+            "Points along {dim} need an X and a Y coordinate.",
+            "Link the longitude to X and the latitude to Y.",
+            dim=dim,
         )
     columns = [_axis_values(coords[axis], dim) for axis in ("X", "Y")]
     z = coords.get("Z")
@@ -113,9 +118,10 @@ def _delaunay(points):
         hull = ConvexHull(points)
         return hull.simplices[hull.equations[:, -1] < 0]
     except (QhullError, ValueError) as exc:
-        raise ValueError(
-            f"{len(points)} points cannot be triangulated: too few, or in one line."
-            "\nLink coordinates that spread the points over a surface."
+        raise UserError(
+            "{count} points cannot be triangulated: too few, or in one line.",
+            "Link coordinates that spread the points over a surface.",
+            count=len(points),
         ) from exc
 
 
@@ -183,9 +189,10 @@ def triangulate_points(x, y, geographic=False, max_edge=DEFAULT_MAX_EDGE):
         If the points are too few or in one line.
     """
     if len(x) < 3:
-        raise ValueError(
-            f"{len(x)} points cannot be triangulated: too few, or in one line."
-            "\nLink coordinates that spread the points over a surface."
+        raise UserError(
+            "{count} points cannot be triangulated: too few, or in one line.",
+            "Link coordinates that spread the points over a surface.",
+            count=len(x),
         )
     points = _unit_vectors(x, y) if geographic else np.column_stack([x, y])
     triangles = _delaunay(points)

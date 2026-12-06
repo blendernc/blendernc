@@ -9,6 +9,8 @@ import os.path
 
 import xarray as xr
 
+from .i18n import UserError
+
 logger = logging.getLogger(__name__)
 
 
@@ -111,7 +113,7 @@ def name_match(block, cfname, filename):
         If the first block does not start at the beginning of both names.
     """
     if not cfname and (block.a != 0 or block.b != 0):
-        raise ValueError("Start of filename strings do not match.")
+        raise UserError("Start of filename strings do not match.")
     elif block.a == block.b and block.size != 0:
         if len(cfname) != 0 and len(cfname) != block.a:
             cfname += "*"
@@ -150,9 +152,9 @@ def find_common_name(filenames):
         patterns.append(pattern)
     common_name = min(patterns, key=len)
     if "*" not in common_name:
-        raise ValueError("Filenames do not match")
+        raise UserError("Filenames do not match")
     if common_name[-1] == ".":
-        raise ValueError("Filenames formats do not match")
+        raise UserError("Filenames formats do not match")
     return common_name
 
 

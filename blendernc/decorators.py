@@ -3,6 +3,7 @@ from functools import wraps
 
 import bpy
 
+from .i18n import UserMessage
 from .messages import report_error
 from .node_utils import node_updates_enabled, remove_links
 
@@ -19,13 +20,17 @@ def is_linked(update_function):
         node_tree = bpy.data.node_groups.get(self.node_tree)
         node = node_tree.nodes.get(self.node_name) if node_tree else None
         if node is None:
-            return report_error(self, f"Node {self.node_name!r} not found.")
+            return report_error(
+                self, UserMessage("Node {node!r} not found.", node=self.node_name)
+            )
         if any(input_socket.is_linked for input_socket in node.inputs):
             return update_function(self, context)
         _clear_datastruct(node.BNC_datastructs[0])
         node.outputs.clear()
         return report_error(
-            self, "Node has no linked inputs. Connect to bake grid.", "WARNING"
+            self,
+            UserMessage("Node has no linked inputs. Connect to bake grid."),
+            "WARNING",
         )
 
     return wrapper

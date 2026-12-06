@@ -28,6 +28,7 @@ from .decorators import (
     initialize_bnc_datastructs,
     is_single_input_linked,
 )
+from .i18n import BNC_CONTEXT, DATA_CONTEXT, UserMessage, iface_, local_text
 from .node_utils import keep_tree_on_save, node_updates_enabled, sync_string_outputs
 from .properties import BNCData
 from .utils import (
@@ -64,9 +65,10 @@ def draw_message(layout, message, icon="ERROR"):
     if not message:
         return
     lines = message.split("\n")
-    layout.label(text=lines[0], icon=icon)
+    # Messages are stored translated (see blendernc.i18n.local_text).
+    layout.label(text=lines[0], icon=icon, translate=False)
     for line in lines[1:]:
-        layout.label(text=line)
+        layout.label(text=line, translate=False)
 
 
 def _output_value(socket):
@@ -299,6 +301,7 @@ class DatacubeVariable(bNCNodeDefault, bpy.types.Node):
     datacube_vars: bpy.props.EnumProperty(
         items=get_possible_variables,
         name="Select Variable",
+        translation_context=DATA_CONTEXT,
         description="Variable carried by the output, when there are too many "
         "variables for one output each",
         update=lambda self, context: self.update(),
@@ -350,7 +353,7 @@ class DatacubeVariable(bNCNodeDefault, bpy.types.Node):
     def draw_label(self):
         """Show the loaded filename as the node label, or a placeholder."""
         if not self.BNC_datastructs[0].filename:
-            return "Datacube Variable"
+            return iface_("Datacube Variable")  # Blender does not translate it
         else:
             return os.path.basename(self.BNC_datastructs[0].filename)
 
@@ -601,9 +604,13 @@ class DatacubeSlice(bNCNodeDefault, bpy.types.Node):
     datacube_coords: bpy.props.EnumProperty(
         items=get_possible_coordinates,
         name="Coordinate",
+        translation_context=DATA_CONTEXT,
         update=_reset_slice_range,
     )
+    # BNC_CONTEXT: Blender translates "Index" as an identifier in some
+    # languages; here it is a position.
     slice_by: bpy.props.EnumProperty(
+        translation_context=BNC_CONTEXT,
         items=[
             (SLICE_BY_INDEX, "Index", "Keep the positions from First to Last"),
             (SLICE_BY_VALUE, "Value", "Keep the values from Minimum to Maximum"),
@@ -724,7 +731,7 @@ class DatacubeSlice(bNCNodeDefault, bpy.types.Node):
         layout.prop(self, "slice_by", expand=True)
         self._draw_bounds(layout.column(align=True))
         if self.summary:
-            layout.label(text=self.summary)
+            layout.label(text=self.summary, translate=False)
         draw_message(layout, self.message)
 
     def _draw_bounds(self, column):
@@ -768,14 +775,18 @@ class DatacubeSlice(bNCNodeDefault, bpy.types.Node):
         else:
             bounds = value_index_range(values, self.minimum, self.maximum)
         if bounds is None:
-            self.message = (
-                f"No {self.datacube_coords} value in"
-                f" {self.minimum:g} to {self.maximum:g}.\nWiden the range."
-            )
+            self.message = UserMessage(
+                "No {coord} value in {low:g} to {high:g}.",
+                "Widen the range.",
+                coord=self.datacube_coords,
+                low=self.minimum,
+                high=self.maximum,
+            ).local()
             return None
         first, last = bounds
         low, high = (format_coord_value(values[i]) for i in bounds)
-        self.summary = f"Keeps {low} to {high} (positions {first} to {last})"
+        template = iface_("Keeps {low} to {high} (positions {first} to {last})")
+        self.summary = template.format(low=low, high=high, first=first, last=last)
         return bounds
 
     def _slice_values(self, dataset):
@@ -789,12 +800,19 @@ class DatacubeSlice(bNCNodeDefault, bpy.types.Node):
             return None
         values = dataset[coord]
         if values.ndim != 1:
-            self.message = f"{coord} is {values.ndim}D.\nPick a 1D coordinate."
+            self.message = UserMessage(
+                "{coord} is {ndim}D.",
+                "Pick a 1D coordinate.",
+                coord=coord,
+                ndim=values.ndim,
+            ).local()
             return None
         values = values.values
         by_value = self.slice_by != SLICE_BY_INDEX
         if by_value and not np.issubdtype(values.dtype, np.number):
-            self.message = f"{coord} is not numeric.\nSlice it by index."
+            self.message = UserMessage(
+                "{coord} is not numeric.", "Slice it by index.", coord=coord
+            ).local()
             return None
         return values
 
@@ -814,10 +832,12 @@ class DatacubeSelect(bNCNodeDefault, bpy.types.Node):
     datacube_coords: bpy.props.EnumProperty(
         items=get_possible_coordinates,
         name="Coordinate",
+        translation_context=DATA_CONTEXT,
         update=lambda self, context: self.update(),
     )
     index: bpy.props.IntProperty(
         name="Index",
+        translation_context=BNC_CONTEXT,  # a position, see slice_by
         description="Position along the coordinate to keep (clamped to its size)",
         default=0,
         min=0,
@@ -971,9 +991,10 @@ class PointTextureNode(bNCNodeDefault):
         if self.written != variable:
             self._delete_written()  # a new variable replaces the old attribute
 
-        field, detail, self.message = self._field(obj, variable)
+        field, detail, message = self._field(obj, variable)
+        self.message = local_text(message)
         if field is None:
-            logger.warning(f"{self.name}: {self.message.replace(chr(10), ' ')}")
+            logger.warning(f"{self.name}: {message.replace(chr(10), ' ')}")
             return
         key = self._write_key(obj, variable, detail)
         if self._holds(obj, variable, key):
@@ -984,6 +1005,11 @@ class PointTextureNode(bNCNodeDefault):
         self.written, self.written_key = variable, key
         keep_tree_on_save(self)
         logger.info(f"{self.name}: wrote {variable} onto {obj.name}")
+
+    def refusal(self, obj, variable):
+        """Why ``variable`` is not written onto ``obj``, as a ``UserMessage``."""
+        message = self._field(obj, variable)[2] if variable else ""
+        return message or UserMessage("link a variable.")
 
     def _field(self, obj, variable):
         """``(field, detail, "")`` to write onto ``obj``, or ``(None, "", message)``.
@@ -1136,6 +1162,7 @@ class DatacubeVolume(bNCNodeDefault, bpy.types.Node):
     animate_dim: bpy.props.EnumProperty(
         items=get_animate_dims,
         name="Animate along",
+        translation_context=DATA_CONTEXT,
         description="Dimension spread over frames; the others form the volume",
         update=lambda self, context: self.update(),
     )
@@ -1314,7 +1341,7 @@ class DatacubeVolume(bNCNodeDefault, bpy.types.Node):
 def _describe_value(socket):
     """Return a short text for the value an output socket carries."""
     if not hasattr(socket, "default_value"):
-        return "no value"
+        return iface_("no value")
     value = socket.default_value
     if isinstance(value, bpy.types.ID):  # Object, Material, ...
         return value.name
@@ -1323,10 +1350,15 @@ def _describe_value(socket):
     return repr(value)
 
 
+def _label(layout, template, **values):
+    """Draw ``template``, already translated, filled with ``values``."""
+    layout.label(text=template.format(**values), translate=False)
+
+
 def _draw_lines(layout, text):
     """Draw one label per line of ``text``."""
     for line in text.split("\n"):
-        layout.label(text=line)
+        layout.label(text=line, translate=False)
 
 
 def _draw_push_state(layout, node):
@@ -1342,10 +1374,11 @@ def _draw_push_state(layout, node):
         layout.label(text="Unchanged since its last push", icon="CHECKMARK")
     else:
         layout.label(text="Changed: its next refresh pushes", icon="FILE_REFRESH")
-    layout.label(text=f"Summary of {node.name}:")
+    _label(layout, iface_("Summary of {node}:"), node=node.name)
     _draw_lines(layout.box(), summary)
-    layout.label(text=f"Pushed state of {node.name}:")
-    _draw_lines(layout.box(), node.pushed_state or "(empty: the next refresh pushes)")
+    _label(layout, iface_("Pushed state of {node}:"), node=node.name)
+    empty = iface_("(empty: the next refresh pushes)")
+    _draw_lines(layout.box(), node.pushed_state or empty)
 
 
 class DebugNode(bNCNodeDefault, bpy.types.Node):
@@ -1379,15 +1412,17 @@ class DebugNode(bNCNodeDefault, bpy.types.Node):
             link = socket.links[0]
             from_node, from_socket = link.from_node, link.from_socket
             kind = from_socket.bl_label or from_socket.bl_idname
-            layout.label(text=f"From: {from_node.name} > {from_socket.name}")
-            layout.label(text=f"Type: {kind}")
-            layout.label(text=f"Value: {_describe_value(from_socket)}")
+            text = iface_("From: {node} > {socket}")
+            _label(layout, text, node=from_node.name, socket=from_socket.name)
+            _label(layout, iface_("Type: {kind}"), kind=kind)
+            _label(layout, iface_("Value: {value}"), value=_describe_value(from_socket))
         datastruct = self.BNC_datastructs[0]
         layout.prop(datastruct, "filename")
         layout.prop(datastruct, "datafile")
         layout.prop(datastruct, "slicing")
         if hasattr(datastruct, "dict"):
-            layout.label(text=f"Dict keys: {list(datastruct.dict.keys())}")
+            keys = list(datastruct.dict.keys())
+            _label(layout, iface_("Dict keys: {keys}"), keys=keys)
         if from_node is not None:
             _draw_push_state(layout, from_node)
 
@@ -1414,6 +1449,7 @@ class DatacubeSubsample(bNCNodeDefault, bpy.types.Node):
     datacube_coords: bpy.props.EnumProperty(
         items=get_possible_coordinates,
         name="Coordinate",
+        translation_context=DATA_CONTEXT,
         update=lambda self, context: self.update(),
     )
     step: bpy.props.IntProperty(
@@ -1505,8 +1541,8 @@ class DatacubeResolution(bNCNodeDefault, bpy.types.Node):
         if dataset is not None:
             layout.prop(self, "suggested_step")
             dims = get_surface_dims(dataset)
-            text = ", ".join(dims) if dims else "no surface dimensions found"
-            layout.label(text=text, icon="MESH_GRID")
+            text = ", ".join(dims) if dims else iface_("no surface dimensions found")
+            layout.label(text=text, icon="MESH_GRID", translate=False)
 
     @is_single_input_linked
     @has_datastructs

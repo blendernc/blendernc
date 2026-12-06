@@ -55,7 +55,7 @@ class RecordingLayout:
     def __init__(self):
         self.labels = []
 
-    def label(self, text="", icon="NONE"):
+    def label(self, text="", icon="NONE", translate=True):
         assert icon in self.ICONS, f"no icon {icon!r}"
         self.labels.append(text)
 

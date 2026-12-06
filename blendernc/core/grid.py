@@ -8,6 +8,8 @@ import re
 
 import numpy as np
 
+from .i18n import UserError
+
 logger = logging.getLogger(__name__)
 
 
@@ -259,7 +261,7 @@ def get_2d_coords(coords):
     missing_dims = [dim for dim in expected_dims if dim not in coords]
 
     if len(coord_dims) < 2:
-        raise ValueError("At least two coordinates (X, Y, Z) are required.")
+        raise UserError("At least two coordinates (X, Y, Z) are required.")
 
     if len(coord_dims) == 2:
         return _handle_two_coords(coords, coord_dims, missing_dims[0])
@@ -300,7 +302,7 @@ def _handle_two_coords(coords, coord_dims, missing_dim):
         _unwrap(coords, x_name, y_name)
         template = coords[x_name]["data"]
     else:
-        raise ValueError("Coordinates must be either all 1D or all 2D.")
+        raise UserError("Coordinates must be either all 1D or all 2D.")
 
     _add_missing_coord(coords, missing_dim, template)
     return coords
@@ -368,9 +370,9 @@ def _handle_three_coords(coords):
         case (2, 0, 1):
             return _handle_animation_coord(coords, groups)
         case (_, _, n) if n > 1:
-            raise ValueError("3D coordinates are not yet supported.")
+            raise UserError("3D coordinates are not yet supported.")
         case _:
-            raise ValueError(
+            raise UserError(
                 "Expected either two 1D and one 2D coordinate "
                 "or three 2D coordinates."
             )
@@ -428,6 +430,6 @@ def extract_dimensions_of_grid(coords):
     unique = set(shapes.values())
     if len(unique) != 1 or len(next(iter(unique))) != 2:
         listed = ", ".join(f"{name} {shape}" for name, shape in shapes.items())
-        raise ValueError(f"X, Y and Z do not form one 2D grid: {listed}.")
+        raise UserError("X, Y and Z do not form one 2D grid: {listed}.", listed=listed)
     rows, columns = unique.pop()
     return columns, rows

@@ -42,3 +42,19 @@ blendernc.core.volume
    :members:
    :undoc-members:
    :show-inheritance:
+
+blendernc.core.i18n
+-------------------
+
+.. automodule:: blendernc.core.i18n
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+blendernc.core.po
+-----------------
+
+.. automodule:: blendernc.core.po
+   :members:
+   :undoc-members:
+   :show-inheritance:

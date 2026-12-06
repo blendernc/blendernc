@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .grid import LATITUDE_UNITS, LONGITUDE_UNITS, get_surface_dims, unstructured_dims
+from .i18n import N_, UserError, UserMessage
 
 logger = logging.getLogger(__name__)
 
@@ -114,9 +115,12 @@ def resolve_animate_dim(data, choice):
         return ""
     if choice not in data.dims:
         dims = ", ".join(map(str, data.dims))
-        raise ValueError(
-            f"{data.name} has no dimension {choice!r} ({dims})."
-            "\nPick another dimension in Animate along."
+        raise UserError(
+            "{name} has no dimension {choice!r} ({dims}).",
+            "Pick another dimension in Animate along.",
+            name=data.name,
+            choice=choice,
+            dims=dims,
         )
     return choice
 
@@ -198,9 +202,10 @@ def _refuse_scattered_points(data, spatial):
     """
     scattered = [dim for dim in unstructured_dims(data.to_dataset()) if dim in spatial]
     if scattered:
-        raise ValueError(
-            f"{scattered[0]} holds scattered points; a volume needs a regular grid."
-            "\nUse a Datacube Grid and a Datacube Texture node."
+        raise UserError(
+            "{dim} holds scattered points; a volume needs a regular grid.",
+            "Use a Datacube Grid and a Datacube Texture node.",
+            dim=scattered[0],
         )
 
 
@@ -227,21 +232,20 @@ def volume_layout(data, animate_choice):
         If the field has too few or too many dimensions for a volume.
     """
     ndim = len(data.dims)
-    dims = ", ".join(map(str, data.dims))
-    problem = f"{data.name} is {ndim}D ({dims})."
+    values = dict(name=data.name, ndim=ndim, dims=", ".join(map(str, data.dims)))
+    problem = N_("{name} is {ndim}D ({dims}).")
     if ndim < 3:
-        raise ValueError(problem + "\nA volume needs a 3D field; use Datacube Texture.")
+        hint = N_("A volume needs a 3D field; use Datacube Texture.")
+        raise UserError(problem, hint, **values)
     if ndim > 4:
-        raise ValueError(
-            problem + "\nUse a Datacube Select node to pick a slice first."
-        )
+        hint = N_("Use a Datacube Select node to pick a slice first.")
+        raise UserError(problem, hint, **values)
     animate = resolve_animate_dim(data, animate_choice)
     spatial = [dim for dim in data.dims if dim != animate]
     _refuse_scattered_points(data, spatial)
     if len(spatial) > 3:
-        raise ValueError(
-            problem + "\nPick a dimension in Animate along, or select a level first."
-        )
+        hint = N_("Pick a dimension in Animate along, or select a level first.")
+        raise UserError(problem, hint, **values)
     x_dim, y_dim = _horizontal_pair(data, spatial)
     rest = [dim for dim in spatial if dim not in (x_dim, y_dim)]
     return x_dim, y_dim, (rest[0] if rest else ""), animate
@@ -512,7 +516,12 @@ def axis_placement(name, values):
         return low, 1.0, None, ""
     count = values.size
     take = nearest_positions(values, np.linspace(low, high, count))
-    note = f"{name} is unevenly spaced:\nresampled onto {count} even steps."
+    note = UserMessage(
+        "{name} is unevenly spaced:",
+        "resampled onto {count} even steps.",
+        name=name,
+        count=count,
+    )
     return low, (high - low) / (count - 1), take, note
 
 
@@ -633,7 +642,9 @@ def vertical_placement(data, vertical, mode=VERTICAL_DEPTH, voxels=0):
     if mode == VERTICAL_DEPTH and np.unique(values).size == values.size:
         return _depth_placement(vertical, values, voxels)
     take = _reversed(values.size) if values[-1] < values[0] else None
-    note = f"{vertical} is unevenly spaced:\none voxel per level."
+    note = UserMessage(
+        "{name} is unevenly spaced:", "one voxel per level.", name=vertical
+    )
     return 0.0, 1.0, take, None, note
 
 
@@ -642,9 +653,12 @@ def _depth_placement(name, values, voxels):
     count = vertical_voxel_count(values, voxels)
     low, high = float(values.min()), float(values.max())
     step = (high - low) / (count - 1)
-    note = (
-        f"{name} is unevenly spaced:"
-        f"\nresampled onto {count} even steps of {step:.3g}."
+    note = UserMessage(
+        "{name} is unevenly spaced:",
+        "resampled onto {count} even steps of {step:.3g}.",
+        name=name,
+        count=count,
+        step=step,
     )
     return low, step, None, depth_interpolation(values, count), note
 
@@ -736,9 +750,13 @@ def curvilinear_placement(x_name, x_values, y_name, y_values):
         (high[i] - low[i]) / (n - 1) if n > 1 and high[i] > low[i] else 1.0
         for i, n in ((0, nx), (1, ny))
     ]
-    note = (
-        f"{x_name}/{y_name} are curvilinear:"
-        f"\nresampled onto a regular {nx} x {ny} grid."
+    note = UserMessage(
+        "{x}/{y} are curvilinear:",
+        "resampled onto a regular {nx} x {ny} grid.",
+        x=x_name,
+        y=y_name,
+        nx=nx,
+        ny=ny,
     )
     return [float(low[0]), float(low[1])], step, source_columns[nearest], outside, note
 

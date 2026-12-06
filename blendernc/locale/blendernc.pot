@@ -1,0 +1,919 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: BlenderNC 0.14.0\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: bpy.types.Import_OT_mfdataset
+msgctxt "Operator"
+msgid "Load Datacube"
+msgstr ""
+
+#: bpy.types.Import_OT_mfdataset
+msgid "Import Datacube with xarray"
+msgstr ""
+
+#: bpy.types.Import_OT_CreateGrid
+msgctxt "Operator"
+msgid "Create Grid"
+msgstr ""
+
+#: bpy.types.Import_OT_CreateGrid
+msgid "Create mesh from datacube coordinates"
+msgstr ""
+
+#: bpy.types.Import_OT_CreateVolume
+msgctxt "Operator"
+msgid "Create Volume"
+msgstr ""
+
+#: bpy.types.Import_OT_CreateVolume
+msgid "Write the variable to OpenVDB files and load them as a volume"
+msgstr ""
+
+#: bpy.types.BlenderNCBakeFromAttribute
+#: blendernc/panels_draw.py
+msgctxt "Operator"
+msgid "Apply Material"
+msgstr ""
+
+#: bpy.types.BlenderNCBakeFromAttribute
+msgid "Colour the object from the variable written by the texture node"
+msgstr ""
+
+#: bpy.types.BlenderNC_UI_PT_3D_VIEW
+msgid "Datacube Load"
+msgstr ""
+
+#: bpy.types.BlenderNC_NODE_PT_SETTINGS
+msgid "Settings"
+msgstr ""
+
+#: bpy.types.BlenderNC_UI_Properties.datacube_file
+msgid "Datacube file to import, or a glob pattern matching several"
+msgstr ""
+
+#: bpy.types.BlenderNC_UI_Properties.variable
+#: bpy.types.DatacubeVariable.datacube_vars
+msgctxt "BlenderNC_Data"
+msgid "Select Variable"
+msgstr ""
+
+#: bpy.types.BlenderNC_Settings.lock_range
+msgid "Lock range"
+msgstr ""
+
+#: bpy.types.BlenderNC_Settings.lock_range
+msgid "Keep the stored min and max of each texture, so the colour scale stays fixed when the resolution or the data changes"
+msgstr ""
+
+#: bpy.types.DatacubeImport
+msgid "Datacube Import"
+msgstr ""
+
+#: bpy.types.DatacubeImport.datacube_file
+msgid "Filepath used for importing the file"
+msgstr ""
+
+#: bpy.types.DatacubeVariable
+#: blendernc/nodes.py
+msgid "Datacube Variable"
+msgstr ""
+
+#: bpy.types.DatacubeVariable.datacube_vars
+msgid "Variable carried by the output, when there are too many variables for one output each"
+msgstr ""
+
+#: bpy.types.DatacubeCoords
+msgid "Datacube Coords"
+msgstr ""
+
+#: bpy.types.DatacubeGrid
+msgid "Datacube Grid"
+msgstr ""
+
+#: bpy.types.DatacubeGrid.max_edge
+msgid "Max Edge"
+msgstr ""
+
+#: bpy.types.DatacubeGrid.max_edge
+msgid "Scattered points only: drop triangles whose longest edge is more than this many times the spacing of the points around them, such as those bridging land. 0 keeps every triangle"
+msgstr ""
+
+#: bpy.types.DatacubeVolume
+msgid "Datacube Volume"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.volume_obj_name
+msgid "Volume name"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.volume_obj_name
+msgid "Name of the Volume object to create or update"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.animate_dim
+msgctxt "BlenderNC_Data"
+msgid "Animate along"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.animate_dim
+msgid "Dimension spread over frames; the others form the volume"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.frame_mode
+msgid "Frames"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.frame_mode:SEQUENCE
+msgid "Bake all frames"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.frame_mode
+msgid "Write one VDB file per frame; plays and renders without BlenderNC"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.frame_mode:LIVE
+msgid "Current frame"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.frame_mode
+msgid "Write only the frame shown; less disk, playback needs BlenderNC"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.vertical_mode
+msgid "Vertical"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.vertical_mode
+msgid "How unevenly spaced vertical levels become voxels"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.vertical_mode:DEPTH
+msgid "True depth"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.vertical_mode
+msgid "Place unevenly spaced levels at their height, interpolated onto evenly spaced voxels"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.vertical_mode:LEVELS
+msgid "One voxel per level"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.vertical_mode
+msgid "Stack the levels one voxel each, whatever their spacing"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.vertical_voxels
+msgid "Vertical voxels"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.vertical_voxels
+msgid "Voxels along unevenly spaced levels in True depth mode; 0 follows the finest spacing, up to twice the number of levels"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.vertical_scale
+msgid "Vertical scale"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.vertical_scale
+msgid "Multiplies the numeric vertical coordinate; without one, the height of one voxel"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.vdb_dir
+msgid "VDB folder"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.vdb_dir
+msgid "Folder for the VDB files ('//' is next to the .blend file)"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.message
+#: bpy.types.DatacubeTexture.message
+#: bpy.types.DatacubeAnimateTexture.message
+msgid "Message"
+msgstr ""
+
+#: bpy.types.DatacubeVolume.message
+msgid "Why the volume could not be baked"
+msgstr ""
+
+#: bpy.types.DatacubeSlice
+msgid "Datacube Slice"
+msgstr ""
+
+#: bpy.types.DatacubeSlice.datacube_coords
+#: bpy.types.DatacubeSubsample.datacube_coords
+#: bpy.types.DatacubeSelect.datacube_coords
+msgctxt "BlenderNC_Data"
+msgid "Coordinate"
+msgstr ""
+
+#: bpy.types.DatacubeSlice.slice_by
+msgctxt "BlenderNC"
+msgid "Slice by"
+msgstr ""
+
+#: bpy.types.DatacubeSlice.slice_by:INDEX
+#: bpy.types.DatacubeSelect.index
+msgctxt "BlenderNC"
+msgid "Index"
+msgstr ""
+
+#: bpy.types.DatacubeSlice.slice_by
+msgid "Keep the positions from First to Last"
+msgstr ""
+
+#: bpy.types.DatacubeSlice.slice_by:VALUE
+msgctxt "BlenderNC"
+msgid "Value"
+msgstr ""
+
+#: bpy.types.DatacubeSlice.slice_by
+msgid "Keep the values from Minimum to Maximum"
+msgstr ""
+
+#: bpy.types.DatacubeSlice.first
+msgid "First"
+msgstr ""
+
+#: bpy.types.DatacubeSlice.first
+msgid "First position kept along the coordinate"
+msgstr ""
+
+#: bpy.types.DatacubeSlice.last
+msgid "Last"
+msgstr ""
+
+#: bpy.types.DatacubeSlice.last
+msgid "Last position kept (clamped to the coordinate size)"
+msgstr ""
+
+#: bpy.types.DatacubeSlice.minimum
+msgid "Minimum"
+msgstr ""
+
+#: bpy.types.DatacubeSlice.minimum
+msgid "Smallest coordinate value kept"
+msgstr ""
+
+#: bpy.types.DatacubeSlice.maximum
+msgid "Maximum"
+msgstr ""
+
+#: bpy.types.DatacubeSlice.maximum
+msgid "Largest coordinate value kept"
+msgstr ""
+
+#: bpy.types.DatacubeSubsample
+msgid "Datacube Subsample"
+msgstr ""
+
+#: bpy.types.DatacubeSubsample.step
+#: bpy.types.DatacubeResolution.step
+#: blendernc/panels_draw.py
+msgid "Step"
+msgstr ""
+
+#: bpy.types.DatacubeSubsample.step
+msgid "Keep one sample every N indices (1 = full resolution)"
+msgstr ""
+
+#: bpy.types.DatacubeResolution
+msgid "Datacube Resolution"
+msgstr ""
+
+#: bpy.types.DatacubeResolution.step
+msgid "Keep one surface sample every N indices (1 = full)"
+msgstr ""
+
+#: bpy.types.DatacubeResolution.suggested_step
+msgid "Suggested Step"
+msgstr ""
+
+#: bpy.types.DatacubeResolution.suggested_step
+msgid "Use the suggested step based on the surface dimensions"
+msgstr ""
+
+#: bpy.types.DatacubeSelect
+msgid "Datacube Select"
+msgstr ""
+
+#: bpy.types.DatacubeSelect.index
+msgid "Position along the coordinate to keep (clamped to its size)"
+msgstr ""
+
+#: bpy.types.DatacubeTexture
+msgid "Datacube Texture"
+msgstr ""
+
+#: bpy.types.DatacubeTexture.message
+#: bpy.types.DatacubeAnimateTexture.message
+msgid "Why the variable was not written onto the object"
+msgstr ""
+
+#: bpy.types.DatacubeTexture.written
+#: bpy.types.DatacubeAnimateTexture.written
+msgid "Written attribute"
+msgstr ""
+
+#: bpy.types.DatacubeTexture.written
+#: bpy.types.DatacubeAnimateTexture.written
+msgid "Point attribute this node last wrote onto the object"
+msgstr ""
+
+#: bpy.types.DatacubeAnimateTexture
+msgid "Datacube Animate Texture"
+msgstr ""
+
+#: bpy.types.bNCdatacubeSocket
+msgid "datacube Socket"
+msgstr ""
+
+#: bpy.types.bNCVariableOrDatacubeSocket
+msgid "Variable or datacube"
+msgstr ""
+
+#: bpy.types.bNCAnySocket
+msgid "Any"
+msgstr ""
+
+#: bpy.types.BlenderNCNodeImport
+msgid "Import"
+msgstr ""
+
+#: bpy.types.BlenderNCNodeSelection
+msgid "Selection"
+msgstr ""
+
+#: bpy.types.BlenderNCNodeGrid
+msgid "Grid"
+msgstr ""
+
+#: bpy.types.BlenderNCNodeTexture
+#: blendernc/panels.py
+msgid "Texture"
+msgstr ""
+
+#: bpy.types.DebugNode
+msgid "Debug Node"
+msgstr ""
+
+#: bpy.types.BlenderNC_MT_avail_colormaps
+msgid "Select Colormap"
+msgstr ""
+
+#: bpy.types.BlenderNC_OT_select_colormap
+msgctxt "Operator"
+msgid "Select colormap"
+msgstr ""
+
+#: bpy.types.BlenderNC_OT_select_colormap
+msgid "Select colormap"
+msgstr ""
+
+#: bpy.types.BlenderNC_NT_colormap
+msgid "Colormap"
+msgstr ""
+
+#: bpy.types.BlenderNC_NT_colormap.n_stops
+msgid "# of stops"
+msgstr ""
+
+#: bpy.types.BlenderNC_NT_colormap.n_stops
+msgid "Number of color stops"
+msgstr ""
+
+#: bpy.types.BlenderNC_NT_colormap.fcmap
+msgid "Flip cmap"
+msgstr ""
+
+#: bpy.types.BlenderNC_NT_colormap.fv_color
+msgid "Fill value color"
+msgstr ""
+
+#: blendernc/decorators.py
+#, python-brace-format
+msgid "Node {node!r} not found."
+msgstr ""
+
+#: blendernc/decorators.py
+msgid "Node has no linked inputs. Connect to bake grid."
+msgstr ""
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Datacube Import"
+msgstr ""
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Datacube Variable"
+msgstr ""
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Datacube Coords"
+msgstr ""
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Datacube Grid"
+msgstr ""
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Datacube Volume"
+msgstr ""
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Select Variable"
+msgstr ""
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Select Index"
+msgstr ""
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Slice Range"
+msgstr ""
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Subsample Coordinate"
+msgstr ""
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Resolution"
+msgstr ""
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Texture"
+msgstr ""
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Animate Texture"
+msgstr ""
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Debug Node"
+msgstr ""
+
+#: blendernc/nodes.py
+#: blendernc/sockets.py
+msgid "xarray datacube"
+msgstr ""
+
+#: blendernc/nodes.py
+msgid "Datacube path"
+msgstr ""
+
+#: blendernc/nodes.py
+msgid "Select Variable:"
+msgstr ""
+
+#: blendernc/nodes.py
+msgctxt "Operator"
+msgid "Bake Grid"
+msgstr ""
+
+#: blendernc/nodes.py
+msgid "Object"
+msgstr ""
+
+#: blendernc/nodes.py
+#: blendernc/sockets.py
+msgid "Variable"
+msgstr ""
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "No {coord} value in {low:g} to {high:g}."
+msgstr ""
+
+#: blendernc/nodes.py
+msgid "Widen the range."
+msgstr ""
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Keeps {low} to {high} (positions {first} to {last})"
+msgstr ""
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "{coord} is {ndim}D."
+msgstr ""
+
+#: blendernc/nodes.py
+msgid "Pick a 1D coordinate."
+msgstr ""
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "{coord} is not numeric."
+msgstr ""
+
+#: blendernc/nodes.py
+msgid "Slice it by index."
+msgstr ""
+
+#: blendernc/nodes.py
+msgid "link a variable."
+msgstr ""
+
+#: blendernc/nodes.py
+msgctxt "Operator"
+msgid "Bake Volume"
+msgstr ""
+
+#: blendernc/nodes.py
+msgid "no value"
+msgstr ""
+
+#: blendernc/nodes.py
+msgid "Unchanged since its last push"
+msgstr ""
+
+#: blendernc/nodes.py
+msgid "Changed: its next refresh pushes"
+msgstr ""
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Summary of {node}:"
+msgstr ""
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Pushed state of {node}:"
+msgstr ""
+
+#: blendernc/nodes.py
+msgid "(empty: the next refresh pushes)"
+msgstr ""
+
+#: blendernc/nodes.py
+msgid "Input"
+msgstr ""
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "From: {node} > {socket}"
+msgstr ""
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Type: {kind}"
+msgstr ""
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Value: {value}"
+msgstr ""
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Dict keys: {keys}"
+msgstr ""
+
+#: blendernc/nodes.py
+msgid "no surface dimensions found"
+msgstr ""
+
+#: blendernc/operators.py
+#, python-brace-format
+msgid "Node {node!r} not found in {tree!r}."
+msgstr ""
+
+#: blendernc/operators.py
+#, python-brace-format
+msgid "Could not open {path}."
+msgstr ""
+
+#: blendernc/operators.py
+#, python-brace-format
+msgid "Texture node {node!r} not found in {tree!r}."
+msgstr ""
+
+#: blendernc/operators.py
+#, python-brace-format
+msgid "{node}: link a baked Datacube Grid to Object."
+msgstr ""
+
+#: blendernc/operators.py
+#, python-brace-format
+msgid "{node}: {reason}"
+msgstr ""
+
+#: blendernc/panels.py
+msgid "Import *.nc, *.zarr, and *.grib files."
+msgstr ""
+
+#: blendernc/panels.py
+msgid "Datacube Path"
+msgstr ""
+
+#: blendernc/panels_draw.py
+msgid "Select coords:"
+msgstr ""
+
+#: blendernc/panels_draw.py
+msgid "Select variable:"
+msgstr ""
+
+#: blendernc/panels_draw.py
+msgid "Resolution and Grid:"
+msgstr ""
+
+#: blendernc/panels_draw.py
+msgid "Suggest step"
+msgstr ""
+
+#: blendernc/panels_draw.py
+#, python-brace-format
+msgid "Step {step}"
+msgstr ""
+
+#: blendernc/shader_nodes.py
+#, python-brace-format
+msgid "Colormap node {node!r} not found."
+msgstr ""
+
+#: blendernc/shader_nodes.py
+msgctxt "Operator"
+msgid "Colormap"
+msgstr ""
+
+#: blendernc/ui.py
+#, python-brace-format
+msgid "No file matches {path!r}."
+msgstr ""
+
+#: blendernc/utils.py
+#, python-brace-format
+msgid "Could not open {path}: {error}"
+msgstr ""
+
+#: blendernc/utils.py
+msgid "Select variable"
+msgstr ""
+
+#: blendernc/utils.py
+msgid "No variable"
+msgstr ""
+
+#: blendernc/utils.py
+msgid "Select coordinate"
+msgstr ""
+
+#: blendernc/utils.py
+msgid "No Coordinate"
+msgstr ""
+
+#: blendernc/utils.py
+#, python-brace-format
+msgid "{name} is not a mesh."
+msgstr ""
+
+#: blendernc/utils.py
+msgid "Link a baked Datacube Grid."
+msgstr ""
+
+#: blendernc/utils.py
+#: blendernc/volume_utils.py
+#, python-brace-format
+msgid "{variable} is not in the datacube."
+msgstr ""
+
+#: blendernc/utils.py
+#, python-brace-format
+msgid "{name} is not a mesh ({type}); choose another grid name."
+msgstr ""
+
+#: blendernc/volume_utils.py
+msgid ""
+"Unsaved .blend file: the VDB files are temporary\n"
+"and deleted on quit. Save the file and bake again."
+msgstr ""
+
+#: blendernc/volume_utils.py
+msgid "Auto"
+msgstr ""
+
+#: blendernc/volume_utils.py
+msgid "Animate the time dimension of a 4D field only"
+msgstr ""
+
+#: blendernc/volume_utils.py
+msgid "None (static)"
+msgstr ""
+
+#: blendernc/volume_utils.py
+msgid "Build one static volume"
+msgstr ""
+
+#: blendernc/volume_utils.py
+#, python-brace-format
+msgid "Animate along {dim}"
+msgstr ""
+
+#: blendernc/volume_utils.py
+#, python-brace-format
+msgid "{name} is not a volume ({type})."
+msgstr ""
+
+#: blendernc/volume_utils.py
+msgid "Choose another volume name."
+msgstr ""
+
+#: blendernc/volume_utils.py
+msgid "No variable is linked."
+msgstr ""
+
+#: blendernc/volume_utils.py
+msgid "Link a Datacube Variable output."
+msgstr ""
+
+#: blendernc/volume_utils.py
+msgid "Link another variable."
+msgstr ""
+
+#: blendernc/core/dataset.py
+msgid "Start of filename strings do not match."
+msgstr ""
+
+#: blendernc/core/dataset.py
+msgid "Filenames do not match"
+msgstr ""
+
+#: blendernc/core/dataset.py
+msgid "Filenames formats do not match"
+msgstr ""
+
+#: blendernc/core/fields.py
+msgid "Use a Datacube Animate Texture node to animate the extra dimension, or a Datacube Volume node."
+msgstr ""
+
+#: blendernc/core/fields.py
+#: blendernc/core/volume.py
+msgid "Use a Datacube Select node to pick a slice first."
+msgstr ""
+
+#: blendernc/core/fields.py
+msgid "Bake the grid from the coordinates of this variable."
+msgstr ""
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "Use a Datacube Texture node for a {grid}D field."
+msgstr ""
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "No dimension of {name} ({dims}) matches the mesh's {vertices} vertices."
+msgstr ""
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "No two dimensions of {name} ({dims}) match the mesh's {vertices} vertices."
+msgstr ""
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "An animation needs a {frames}D field."
+msgstr ""
+
+#: blendernc/core/fields.py
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "{name} is {ndim}D ({dims})."
+msgstr ""
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "A texture on this mesh needs a {grid}D field."
+msgstr ""
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "{name} has {size} values ({dims}), mesh has {vertices} vertices."
+msgstr ""
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "{name} spans ({dims}), the grid spans ({baked})."
+msgstr ""
+
+#: blendernc/core/grid.py
+msgid "At least two coordinates (X, Y, Z) are required."
+msgstr ""
+
+#: blendernc/core/grid.py
+msgid "Coordinates must be either all 1D or all 2D."
+msgstr ""
+
+#: blendernc/core/grid.py
+msgid "3D coordinates are not yet supported."
+msgstr ""
+
+#: blendernc/core/grid.py
+msgid "Expected either two 1D and one 2D coordinate or three 2D coordinates."
+msgstr ""
+
+#: blendernc/core/grid.py
+#, python-brace-format
+msgid "X, Y and Z do not form one 2D grid: {listed}."
+msgstr ""
+
+#: blendernc/core/points.py
+#, python-brace-format
+msgid "{name} spans ({spans}), the points span ({dim})."
+msgstr ""
+
+#: blendernc/core/points.py
+msgid "Link coordinates over the points only, or select a slice first."
+msgstr ""
+
+#: blendernc/core/points.py
+#, python-brace-format
+msgid "Points along {dim} need an X and a Y coordinate."
+msgstr ""
+
+#: blendernc/core/points.py
+msgid "Link the longitude to X and the latitude to Y."
+msgstr ""
+
+#: blendernc/core/points.py
+#, python-brace-format
+msgid "{count} points cannot be triangulated: too few, or in one line."
+msgstr ""
+
+#: blendernc/core/points.py
+msgid "Link coordinates that spread the points over a surface."
+msgstr ""
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "{name} has no dimension {choice!r} ({dims})."
+msgstr ""
+
+#: blendernc/core/volume.py
+msgid "Pick another dimension in Animate along."
+msgstr ""
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "{dim} holds scattered points; a volume needs a regular grid."
+msgstr ""
+
+#: blendernc/core/volume.py
+msgid "Use a Datacube Grid and a Datacube Texture node."
+msgstr ""
+
+#: blendernc/core/volume.py
+msgid "A volume needs a 3D field; use Datacube Texture."
+msgstr ""
+
+#: blendernc/core/volume.py
+msgid "Pick a dimension in Animate along, or select a level first."
+msgstr ""
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "{name} is unevenly spaced:"
+msgstr ""
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "resampled onto {count} even steps."
+msgstr ""
+
+#: blendernc/core/volume.py
+msgid "one voxel per level."
+msgstr ""
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "resampled onto {count} even steps of {step:.3g}."
+msgstr ""
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "{x}/{y} are curvilinear:"
+msgstr ""
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "resampled onto a regular {nx} x {ny} grid."
+msgstr ""
