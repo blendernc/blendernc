@@ -4,9 +4,9 @@ import bpy
 
 from .decorators import flush_pending_unlinks
 from .handlers import (
-    bNC_apply_animated_steps,
-    bNC_update_attributes,
-    bNC_update_volumes,
+    bnc_apply_animated_steps,
+    bnc_update_attributes,
+    bnc_update_volumes,
 )
 from .menus import (
     BlenderNCNodeGrid,
@@ -42,7 +42,7 @@ from .panels import (
     BlenderNC_UI_PT_3D_VIEW,
     BlenderNC_UI_PT_3D_VIEW_PARENT,
 )
-from .properties import BlenderNC_Settings, BlenderNC_UI_Properties, BNC_data
+from .properties import BlenderNC_Settings, BlenderNC_UI_Properties, BNCData
 from .shader_nodes import (
     BlenderNC_MT_avail_colormaps,
     BlenderNC_MT_shader_nodes,
@@ -58,7 +58,7 @@ from .sockets import (
 
 classes = [
     BlenderNCNodeTree,
-    BNC_data,
+    BNCData,
     Import_OT_mfdataset,
     Import_OT_CreateGrid,
     Import_OT_CreateVolume,
@@ -95,11 +95,11 @@ classes = [
 
 # Handler lists and the BlenderNC handlers they run.
 HANDLERS = (
-    ("frame_change_pre", bNC_update_attributes),
-    ("render_pre", bNC_update_attributes),
-    ("frame_change_pre", bNC_update_volumes),
-    ("render_pre", bNC_update_volumes),
-    ("frame_change_post", bNC_apply_animated_steps),
+    ("frame_change_pre", bnc_update_attributes),
+    ("render_pre", bnc_update_attributes),
+    ("frame_change_pre", bnc_update_volumes),
+    ("render_pre", bnc_update_volumes),
+    ("frame_change_post", bnc_apply_animated_steps),
 )
 
 

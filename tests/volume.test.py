@@ -37,7 +37,7 @@ from mathutils import Vector
 
 from blendernc.core.fields import RANGE_PROPERTIES
 from blendernc.core.volume import mask_grid_name, nearest_positions, placement_key
-from blendernc.handlers import bNC_update_volumes
+from blendernc.handlers import bnc_update_volumes
 from blendernc.node_utils import create_blenderncnodetree
 from blendernc.utils import get_dataset
 from blendernc.volume_utils import UNSAVED_WARNING, get_animate_dims, vdb_directory
@@ -325,7 +325,7 @@ class TestDatacubeVolume(unittest.TestCase):
 
         scene = bpy.context.scene
         scene.frame_current = 2
-        bNC_update_volumes(scene)
+        bnc_update_volumes(scene)
         files = self.vdb_files()
         self.assertEqual(len(files), 1)
         self.assertEqual(bpy.path.abspath(obj.data.filepath), files[0])
@@ -335,7 +335,7 @@ class TestDatacubeVolume(unittest.TestCase):
             rtol=1e-6,
         )
         scene.frame_current = 99  # clamps to the last time step
-        bNC_update_volumes(scene)
+        bnc_update_volumes(scene)
         np.testing.assert_allclose(
             read_grid(self.vdb_files()[0], (NX, NY, NZ)),
             self.expected("xyzt", "Z", time=NT - 1),
@@ -704,7 +704,7 @@ class TestDatacubeVolume(unittest.TestCase):
             if forget:  # as after reopening the file
                 volume_utils._PLACEMENTS.clear()
             scene.frame_current = frame
-            bNC_update_volumes(scene)
+            bnc_update_volumes(scene)
             (path,) = self.vdb_files()
             np.testing.assert_allclose(
                 read_grid(path, (NX, NY, 1)), reference[frame], rtol=1e-6

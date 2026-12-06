@@ -5,8 +5,6 @@ Nothing here imports Blender (see :mod:`blendernc.core`).
 
 import logging
 import re
-from itertools import combinations
-from math import prod
 
 import numpy as np
 
@@ -228,7 +226,7 @@ def _align_to_grid(coords, dims):
             coord["size"] = coord["data"].shape
 
 
-def get_2D_coords(coords):
+def get_2d_coords(coords):
     """Expand the grid coordinates to 2-D arrays suitable for a mesh grid.
 
     Parameters
@@ -378,7 +376,7 @@ def _handle_three_coords(coords):
             )
 
 
-def stack_2D_coords(coords):
+def stack_2d_coords(coords):
     """Flatten X, Y and Z arrays into the layout expected by ``foreach_set``.
 
     Parameters
@@ -406,8 +404,8 @@ def stack_2D_coords(coords):
 def extract_dimensions_of_grid(coords):
     """Return ``(vertices_x, vertices_y)`` for the Mesh Grid node.
 
-    Takes the coordinates after :func:`get_2D_coords`, where X, Y and Z are
-    2-D arrays of shape ``(rows, columns)``. :func:`stack_2D_coords` emits
+    Takes the coordinates after :func:`get_2d_coords`, where X, Y and Z are
+    2-D arrays of shape ``(rows, columns)``. :func:`stack_2d_coords` emits
     the vertices column by column, which is the order Mesh Grid uses along
     its X axis, so ``vertices_x`` is the number of columns.
 
@@ -433,31 +431,3 @@ def extract_dimensions_of_grid(coords):
         raise ValueError(f"X, Y and Z do not form one 2D grid: {listed}.")
     rows, columns = unique.pop()
     return columns, rows
-
-
-def find_coord_matches(length, dims):
-    """Find the dimension combinations whose total size equals ``length``.
-
-    Parameters
-    ----------
-    length : int
-        Target size, typically the vertex count of a mesh.
-    dims : dict
-        Mapping of dimension name to its shape (tuple) or size (int).
-
-    Returns
-    -------
-    list of tuple of str
-        Matching name combinations, shortest first. Empty when none matches.
-    """
-    sizes = {
-        name: prod(shape) if isinstance(shape, tuple) else shape
-        for name, shape in dims.items()
-    }
-
-    return [
-        combo
-        for r in range(1, len(sizes) + 1)
-        for combo in combinations(sizes, r)
-        if prod(sizes[name] for name in combo) == length
-    ]

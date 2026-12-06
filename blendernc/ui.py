@@ -45,7 +45,7 @@ from .utils import (
     keep_enum_items,
 )
 
-# A grid needs at least two axes (see get_2D_coords).
+# A grid needs at least two axes (see get_2d_coords).
 MIN_GRID_AXES = 2
 
 
@@ -92,7 +92,7 @@ def build_ui_tree(context, owner=None):
     return import_node
 
 
-def update_datacube_file_UI(self, context):
+def update_datacube_file_ui(self, context):
     """Callback of the panel's path: rebuild the panel's tree around it."""
     build_ui_tree(context, self)
 
@@ -132,7 +132,7 @@ def _get_ui_node(label):
 
 
 @keep_enum_items
-def get_possible_variables_UI(self, context):
+def get_possible_variables_ui(self, context):
     """Enum items callback for the variable selector in the 3D view panel.
 
     Parameters
@@ -155,7 +155,7 @@ def get_possible_variables_UI(self, context):
 
 
 @keep_enum_items
-def get_possible_coordinates_UI(self, context):
+def get_possible_coordinates_ui(self, context):
     """Enum items callback for the X, Y and Z selectors in the 3D view panel.
 
     An unnamed ``NO_SELECTION`` entry comes first, so the user can unlink an
@@ -185,7 +185,7 @@ def get_possible_coordinates_UI(self, context):
 # --------------------------------------------------------------------------
 
 
-def update_variable_UI(self, context):
+def update_variable_ui(self, context):
     """Link the variable chosen in the 3D view panel to the texture node.
 
     Parameters
@@ -201,7 +201,7 @@ def update_variable_UI(self, context):
     sync_texture_section(self, node_tree)
 
 
-def update_coords_links_UI(self, context):
+def update_coords_links_ui(self, context):
     """Link or unlink coordinate outputs to the grid node from the panel enums.
 
     For each of ``X``, ``Y`` and ``Z``, the selected coordinate output of the

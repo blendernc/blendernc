@@ -32,16 +32,16 @@ def is_linked(update_function):
 
 
 def _clear_datastruct(datastruct):
-    """Reset every string field of a ``BNC_data`` item.
+    """Reset every string field of a ``BNCData`` item.
 
     Parameters
     ----------
-    datastruct : BNC_data
+    datastruct : BNCData
         Data item attached to a node.
 
     Returns
     -------
-    BNC_data
+    BNCData
         The same item with ``filename``, ``datafile`` and ``slicing`` set to
         empty strings.
     """
@@ -65,18 +65,18 @@ def _clear_default_values(inputs):
 
 
 def _copy_datastruct(source, target):
-    """Copy the string fields of one ``BNC_data`` item onto another.
+    """Copy the string fields of one ``BNCData`` item onto another.
 
     Parameters
     ----------
-    source : BNC_data
+    source : BNCData
         Item to copy from.
-    target : BNC_data
+    target : BNCData
         Item to copy into.
 
     Returns
     -------
-    BNC_data
+    BNCData
         ``target`` with ``filename``, ``datafile`` and ``slicing`` taken from
         ``source``.
     """
@@ -97,14 +97,14 @@ def _update_datastruct_if_filename_exists(self, datastruct, input_socket):
     ----------
     self : bpy.types.Node
         Node that owns ``input_socket``.
-    datastruct : BNC_data
+    datastruct : BNCData
         Data item of ``self`` to update.
     input_socket : bpy.types.NodeSocket
         Linked input socket whose first link is inspected.
 
     Returns
     -------
-    BNC_data
+    BNCData
         The updated (or cleared) data item.
     """
     from_node = input_socket.links[0].from_node
@@ -122,7 +122,7 @@ def _update_data_in_link(self, datastruct, input_socket):
     ----------
     self : bpy.types.Node
         Node that owns ``input_socket``.
-    datastruct : BNC_data
+    datastruct : BNCData
         Data item of ``self`` to update.
     input_socket : bpy.types.NodeSocket
         Linked input socket to read from.
@@ -287,12 +287,12 @@ def is_single_input_linked(update_function):
     return wrapper
 
 
-def initialize_BNC_datastructs(update_function):
+def initialize_bnc_datastructs(update_function):
     """Initialize a new data item before running the update function."""
 
     @wraps(update_function)
     def wrapper(self, context):
-        """Add an empty ``BNC_data`` item to the node, then run the update."""
+        """Add an empty ``BNCData`` item to the node, then run the update."""
         if hasattr(self, "BNC_datastructs"):
             item = self.BNC_datastructs.add()
             item.filename = ""

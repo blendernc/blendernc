@@ -25,11 +25,11 @@ from .core.slicing import (
 from .core.volume import VERTICAL_DEPTH, VERTICAL_LEVELS
 from .decorators import (
     has_datastructs,
-    initialize_BNC_datastructs,
+    initialize_bnc_datastructs,
     is_single_input_linked,
 )
 from .node_utils import keep_tree_on_save, node_updates_enabled, sync_string_outputs
-from .properties import BNC_data
+from .properties import BNCData
 from .utils import (
     MAX_VARIABLE_OUTPUTS,
     NO_SELECTION,
@@ -96,7 +96,7 @@ class bNCNodeDefault:
     functionality and properties that are shared across all node types.
     """
 
-    BNC_datastructs: bpy.props.CollectionProperty(type=BNC_data)
+    BNC_datastructs: bpy.props.CollectionProperty(type=BNCData)
     pushed_state: bpy.props.StringProperty(
         description="What the nodes after this one read from it when it last "
         "updated them (see refresh_downstream)",
@@ -191,7 +191,7 @@ class DatacubeImport(bNCNodeDefault, bpy.types.Node):
     )
     """An instance of the original StringProperty."""
 
-    @initialize_BNC_datastructs
+    @initialize_bnc_datastructs
     def init(self, context):
         """Create the ``"xarray datacube"`` output socket."""
         socket = self.outputs.new("bNCdatacubeSocket", "xarray datacube")
@@ -256,7 +256,7 @@ class DatacubeCoords(bNCNodeDefault, bpy.types.Node):
     bl_label = "Datacube Coords"  # Name that will appear on the node in the editor
     bl_icon = "EXPERIMENTAL"
 
-    @initialize_BNC_datastructs
+    @initialize_bnc_datastructs
     def init(self, context):
         """Create the ``"xarray datacube"`` input socket."""
         socket = self.inputs.new("bNCdatacubeSocket", "xarray datacube")
@@ -308,7 +308,7 @@ class DatacubeVariable(bNCNodeDefault, bpy.types.Node):
         default=False,
     )
 
-    @initialize_BNC_datastructs
+    @initialize_bnc_datastructs
     def init(self, context):
         """Create the ``"xarray datacube"`` input socket."""
         socket = self.inputs.new("bNCdatacubeSocket", "xarray datacube")
@@ -430,7 +430,7 @@ class DatacubeGrid(bNCNodeDefault, bpy.types.Node):
         update=_rebake_grid,
     )
 
-    @initialize_BNC_datastructs
+    @initialize_bnc_datastructs
     def init(self, context):
         """Create the hidden-value X, Y and Z string inputs."""
         self.inputs.new("NodeSocketString", "X")
@@ -647,7 +647,7 @@ class DatacubeSlice(bNCNodeDefault, bpy.types.Node):
         description="Why nothing is sliced",
     )
 
-    @initialize_BNC_datastructs
+    @initialize_bnc_datastructs
     def init(self, context):
         """Create the input; the output follows what gets linked to it.
 
@@ -824,7 +824,7 @@ class DatacubeSelect(bNCNodeDefault, bpy.types.Node):
         update=lambda self, context: self.update(),
     )
 
-    @initialize_BNC_datastructs
+    @initialize_bnc_datastructs
     def init(self, context):
         """Create the ``"Variable"`` input and output sockets."""
         self.inputs.new("NodeSocketString", "Variable")
@@ -893,7 +893,7 @@ class PointTextureNode(bNCNodeDefault):
         default="",
     )
 
-    @initialize_BNC_datastructs
+    @initialize_bnc_datastructs
     def init(self, context):
         """Create the ``"Object"`` and ``"Variable"`` input sockets."""
         self.inputs.new("NodeSocketObject", "Object")
@@ -1009,7 +1009,7 @@ class DatacubeAnimateTexture(PointTextureNode, bpy.types.Node):
     step per frame. Like :class:`DatacubeTexture`, the node writes the
     attribute as soon as it updates: the frame shown, whose range is stored
     on the mesh, so "Apply Material" can colour it and the colour scale
-    stays put during playback. :func:`blendernc.handlers.bNC_update_attributes`
+    stays put during playback. :func:`blendernc.handlers.bnc_update_attributes`
     then writes the other frames through :meth:`write_frame`. A 2-D field is
     pointed to the Datacube Texture node and a 4-D one to Datacube Select.
     """
@@ -1103,7 +1103,7 @@ class DatacubeVolume(bNCNodeDefault, bpy.types.Node):
 
     In "Bake all frames" mode one file per frame is written and Blender
     plays them as a volume sequence; in "Current frame" mode only the frame
-    shown is written, by :func:`blendernc.handlers.bNC_update_volumes`.
+    shown is written, by :func:`blendernc.handlers.bnc_update_volumes`.
     Voxels are placed on the x/y coordinates, so the volume lines up with a
     Datacube Grid baked from the same coordinates; uneven or curvilinear
     coordinates are resampled onto a regular grid first, and the node says
@@ -1244,7 +1244,7 @@ class DatacubeVolume(bNCNodeDefault, bpy.types.Node):
         default=0,
     )
 
-    @initialize_BNC_datastructs
+    @initialize_bnc_datastructs
     def init(self, context):
         """Create the hidden-value ``"Variable"`` input."""
         socket = self.inputs.new("NodeSocketString", "Variable")
@@ -1366,7 +1366,7 @@ class DebugNode(bNCNodeDefault, bpy.types.Node):
     # Read by decorators._accepts_link: links of any type are kept.
     accepts_any_link = True
 
-    @initialize_BNC_datastructs
+    @initialize_bnc_datastructs
     def init(self, context):
         """Create the input socket, which accepts any type."""
         self.inputs.new("bNCAnySocket", "Input")
@@ -1425,7 +1425,7 @@ class DatacubeSubsample(bNCNodeDefault, bpy.types.Node):
         update=lambda self, context: self.update(),
     )
 
-    @initialize_BNC_datastructs
+    @initialize_bnc_datastructs
     def init(self, context):
         """Create the ``"Variable"`` input and output sockets."""
         self.inputs.new("NodeSocketString", "Variable")
@@ -1488,7 +1488,7 @@ class DatacubeResolution(bNCNodeDefault, bpy.types.Node):
         update=lambda self, context: self.update(),
     )
 
-    @initialize_BNC_datastructs
+    @initialize_bnc_datastructs
     def init(self, context):
         """Create the ``"xarray datacube"`` input and output sockets."""
         self.inputs.new("bNCdatacubeSocket", "xarray datacube")

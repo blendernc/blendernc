@@ -3,16 +3,16 @@ from collections import defaultdict
 import bpy
 
 from .ui import (
-    get_possible_coordinates_UI,
-    get_possible_variables_UI,
-    update_coords_links_UI,
-    update_datacube_file_UI,
-    update_variable_UI,
+    get_possible_coordinates_ui,
+    get_possible_variables_ui,
+    update_coords_links_ui,
+    update_datacube_file_ui,
+    update_variable_ui,
 )
 from .utils import update_lock_range
 
 
-class BNC_data(bpy.types.PropertyGroup):
+class BNCData(bpy.types.PropertyGroup):
     """Per-node record of the loaded datacube.
 
     ``dict`` is a class-level cache shared by every node and node tree; it maps
@@ -35,22 +35,22 @@ class BlenderNC_UI_Properties(bpy.types.PropertyGroup):
         description="Datacube file to import, or a glob pattern matching several",
         default="",
         maxlen=1024,
-        update=update_datacube_file_UI,
+        update=update_datacube_file_ui,
     )
     X: bpy.props.EnumProperty(
-        items=get_possible_coordinates_UI, name="X:", update=update_coords_links_UI
+        items=get_possible_coordinates_ui, name="X:", update=update_coords_links_ui
     )
     Y: bpy.props.EnumProperty(
-        items=get_possible_coordinates_UI, name="Y:", update=update_coords_links_UI
+        items=get_possible_coordinates_ui, name="Y:", update=update_coords_links_ui
     )
     Z: bpy.props.EnumProperty(
-        items=get_possible_coordinates_UI, name="Z:", update=update_coords_links_UI
+        items=get_possible_coordinates_ui, name="Z:", update=update_coords_links_ui
     )
 
     variable: bpy.props.EnumProperty(
-        items=get_possible_variables_UI,
+        items=get_possible_variables_ui,
         name="Select Variable",
-        update=update_variable_UI,
+        update=update_variable_ui,
     )
 
 

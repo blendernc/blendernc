@@ -12,7 +12,7 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 
-# Encoding of the ``BNC_data.slicing`` string: ``"<var>|<coord>|<spec>,"``.
+# Encoding of the ``BNCData.slicing`` string: ``"<var>|<coord>|<spec>,"``.
 SLICING_RECORD_SEP = ","
 
 
@@ -200,7 +200,7 @@ def build_indexers(dataset, data, slicing, var_name):
     data : xarray.DataArray
         Array the indexers will be applied to.
     slicing : str
-        Encoded ``slicing`` string of a ``BNC_data`` item.
+        Encoded ``slicing`` string of a ``BNCData`` item.
     var_name : str
         Name of ``data`` inside ``dataset``.
 
