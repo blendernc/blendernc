@@ -2,6 +2,7 @@ from collections import defaultdict
 
 import bpy
 
+from .i18n import DATA_CONTEXT
 from .ui import (
     get_possible_coordinates_ui,
     get_possible_variables_ui,
@@ -37,19 +38,31 @@ class BlenderNC_UI_Properties(bpy.types.PropertyGroup):
         maxlen=1024,
         update=update_datacube_file_ui,
     )
+    # The enums list dataset names, which Blender must not translate (see
+    # blendernc.i18n.DATA_CONTEXT).
     X: bpy.props.EnumProperty(
-        items=get_possible_coordinates_ui, name="X:", update=update_coords_links_ui
+        items=get_possible_coordinates_ui,
+        name="X:",
+        translation_context=DATA_CONTEXT,
+        update=update_coords_links_ui,
     )
     Y: bpy.props.EnumProperty(
-        items=get_possible_coordinates_ui, name="Y:", update=update_coords_links_ui
+        items=get_possible_coordinates_ui,
+        name="Y:",
+        translation_context=DATA_CONTEXT,
+        update=update_coords_links_ui,
     )
     Z: bpy.props.EnumProperty(
-        items=get_possible_coordinates_ui, name="Z:", update=update_coords_links_ui
+        items=get_possible_coordinates_ui,
+        name="Z:",
+        translation_context=DATA_CONTEXT,
+        update=update_coords_links_ui,
     )
 
     variable: bpy.props.EnumProperty(
         items=get_possible_variables_ui,
         name="Select Variable",
+        translation_context=DATA_CONTEXT,
         update=update_variable_ui,
     )
 

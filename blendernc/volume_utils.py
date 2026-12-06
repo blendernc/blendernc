@@ -59,6 +59,7 @@ from .core.volume import (
     volume_layout,
     volume_placement,
 )
+from .i18n import N_, UserError, UserMessage, iface_, tip_
 from .utils import get_data_from_datastruct, get_dataset, keep_enum_items, range_locked
 
 logger = logging.getLogger(__name__)
@@ -81,7 +82,7 @@ BACKGROUND = 0.0
 
 
 # Shown on the node when the files are written to Blender's temporary folder.
-UNSAVED_WARNING = (
+UNSAVED_WARNING = UserMessage(
     "Unsaved .blend file: the VDB files are temporary"
     "\nand deleted on quit. Save the file and bake again."
 )
@@ -92,9 +93,11 @@ UNSAVED_WARNING = (
 # --------------------------------------------------------------------------
 
 
+# The animate enum shows dataset names, so it has DATA_CONTEXT and Blender
+# translates none of its items: these are translated by get_animate_dims.
 _ANIMATE_FIXED_ITEMS = [
-    (ANIMATE_AUTO, "Auto", "Animate the time dimension of a 4D field only", 0),
-    (ANIMATE_NONE, "None (static)", "Build one static volume", 1),
+    (ANIMATE_AUTO, N_("Auto"), N_("Animate the time dimension of a 4D field only"), 0),
+    (ANIMATE_NONE, N_("None (static)"), N_("Build one static volume"), 1),
 ]
 
 
@@ -107,7 +110,10 @@ def get_animate_dims(node, context):
     first so their stored index never changes when another variable, with
     other dimensions, is linked.
     """
-    items = list(_ANIMATE_FIXED_ITEMS)
+    items = [
+        (key, iface_(name), tip_(description), index)
+        for key, name, description, index in _ANIMATE_FIXED_ITEMS
+    ]
     socket = node.inputs.get("Variable")
     datastruct = node.BNC_datastructs[0] if node.BNC_datastructs else None
     dataset = get_dataset(datastruct) if datastruct is not None else None
@@ -115,7 +121,8 @@ def get_animate_dims(node, context):
     if dataset is not None and variable in dataset:
         data = get_data_from_datastruct(datastruct, variable, fill=False)
         for index, dim in enumerate(data.dims, start=len(items)):
-            items.append((dim, dim, f"Animate along {dim}", index))
+            description = tip_("Animate along {dim}").format(dim=dim)
+            items.append((dim, dim, description, index))
     return items
 
 
@@ -346,9 +353,11 @@ def look_up_volume_object(object_name):
     """
     obj = bpy.data.objects.get(object_name)
     if obj is not None and obj.type != "VOLUME":
-        raise ValueError(
-            f"{object_name} is not a volume ({obj.type.lower()})."
-            "\nChoose another volume name."
+        raise UserError(
+            "{name} is not a volume ({type}).",
+            "Choose another volume name.",
+            name=object_name,
+            type=obj.type.lower(),
         )
     if obj is None:
         volume = bpy.data.volumes.get(object_name)
@@ -452,9 +461,13 @@ def volume_data(node):
     variable = node.inputs["Variable"].default_value
     dataset = get_dataset(node.BNC_datastructs[0])
     if not variable or dataset is None:
-        raise ValueError("No variable is linked.\nLink a Datacube Variable output.")
+        raise UserError("No variable is linked.", "Link a Datacube Variable output.")
     if variable not in dataset:
-        raise ValueError(f"{variable} is not in the datacube.\nLink another variable.")
+        raise UserError(
+            "{variable} is not in the datacube.",
+            "Link another variable.",
+            variable=variable,
+        )
     data = get_data_from_datastruct(node.BNC_datastructs[0], variable, fill=False)
     return variable, data, volume_layout(data, node.animate_dim)
 

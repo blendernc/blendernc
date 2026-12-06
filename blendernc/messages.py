@@ -9,15 +9,26 @@ helpers in :mod:`blendernc.utils` end as a report instead of a traceback.
 
 When an operator is called from Python with ``bpy.ops``, Blender re-raises
 an ``ERROR`` report as a ``RuntimeError`` carrying the same message.
+
+Messages are :class:`~blendernc.core.i18n.UserMessage` objects where they
+can be: the log gets their English text, the user their translation (see
+:mod:`blendernc.i18n`). Other text is logged and shown as it is.
 """
 
 import logging
 from functools import wraps
 
+from .core.i18n import local_text, user_message
+
 logger = logging.getLogger(__name__)
 
 
-def report_error(owner, message, level="ERROR"):
+def _one_line(text):
+    """``text`` with its line breaks turned into spaces."""
+    return text.replace("\n", " ")
+
+
+def report_error(owner, message, level="ERROR", one_line=False):
     """Log ``message`` and show it to the user when ``owner`` can report.
 
     Operators have ``report``; nodes and property groups do not, so for them
@@ -27,19 +38,26 @@ def report_error(owner, message, level="ERROR"):
     ----------
     owner : object
         Operator, node or property group the message originates from.
-    message : str
-        Text shown in the status bar and written to the log.
+    message : str or UserMessage
+        Text shown in the status bar, translated when it is a
+        ``UserMessage``, and written to the log in English.
     level : str, optional
         ``"ERROR"`` (default) or ``"WARNING"``, used for both channels.
+    one_line : bool, optional
+        Join the lines of a multi-line message with spaces, for the status
+        bar.
 
     Returns
     -------
     set
         ``{"CANCELLED"}``, so an operator can ``return report_error(...)``.
     """
-    logger.log(logging.getLevelName(level), message)
+    english, local = str(message), local_text(message)
+    if one_line:
+        english, local = _one_line(english), _one_line(local)
+    logger.log(logging.getLevelName(level), english)
     if hasattr(owner, "report"):
-        owner.report({level}, message)
+        owner.report({level}, local)
     return {"CANCELLED"}
 
 
@@ -58,6 +76,6 @@ def report_errors(execute):
         try:
             return execute(self, context)
         except (ValueError, OSError) as exc:
-            return report_error(self, str(exc))
+            return report_error(self, user_message(exc))
 
     return wrapper

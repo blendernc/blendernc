@@ -7,6 +7,8 @@ Group Output) instead of sharing one group with suffixed node names.
 
 import bpy
 
+from .i18n import UserMessage
+from .messages import report_error
 from .node_utils import create_links, create_nodes
 from .shader_utils import (
     apply_colormap,
@@ -92,10 +94,13 @@ class BlenderNC_MT_avail_colormaps(bpy.types.Menu):
             for start in range(0, len(names), MENU_COLUMN_LENGTH):
                 column = split.column()
                 column.scale_y = 0.8
-                column.label(text=library if start == 0 else "")
+                # Library and colormap names are not translated.
+                column.label(text=library if start == 0 else "", translate=False)
                 column.separator()
                 for name in names[start : start + MENU_COLUMN_LENGTH]:
-                    operator = column.operator("blendernc.select_colormap", text=name)
+                    operator = column.operator(
+                        "blendernc.select_colormap", text=name, translate=False
+                    )
                     operator.node = context.node.name
                     operator.colormap = encode_colormap(name, library)
 
@@ -129,8 +134,8 @@ class BlenderNC_OT_select_colormap(bpy.types.Operator):
         tree = self._node_tree(context)
         node = tree.nodes.get(self.node) if tree else None
         if node is None:
-            self.report({"ERROR"}, f"Colormap node {self.node!r} not found.")
-            return {"CANCELLED"}
+            message = UserMessage("Colormap node {node!r} not found.", node=self.node)
+            return report_error(self, message)
         node.colormaps = self.colormap
         return {"FINISHED"}
 
@@ -207,7 +212,7 @@ class BlenderNC_NT_colormap(bpy.types.ShaderNodeCustomGroup):
     def draw_buttons(self, context, layout):
         """Draw the colormap menu, its settings and the ramp."""
         name = decode_colormap(self.colormaps)[0] if self.colormaps else None
-        layout.menu(BlenderNC_MT_avail_colormaps.bl_idname, text=name)
+        layout.menu(BlenderNC_MT_avail_colormaps.bl_idname, text=name, translate=False)
         layout.prop(self, "n_stops")
         layout.prop(self, "fcmap")
         ramp = next(

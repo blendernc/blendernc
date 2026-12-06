@@ -2,6 +2,7 @@ import logging
 
 import bpy
 
+from . import i18n
 from .decorators import flush_pending_unlinks
 from .handlers import (
     bnc_apply_animated_steps,
@@ -132,10 +133,11 @@ logger = logging.getLogger(__name__)
 def register():
     """Register BlenderNC with Blender.
 
-    Adds the frame-change and render handlers, registers every class in
-    ``classes``, attaches the UI property group to ``bpy.types.Scene`` and
-    extends the node editor "Add" menu.
+    Loads the translations, adds the frame-change and render handlers,
+    registers every class in ``classes``, attaches the UI property group to
+    ``bpy.types.Scene`` and extends the node editor "Add" menu.
     """
+    i18n.register()
     logger.info("Registering handlers")
     register_handlers()
     # Register node categories
@@ -174,3 +176,4 @@ def unregister():
 
     bpy.types.NODE_MT_add.remove(add_custom_node_to_menu)
     bpy.types.NODE_MT_shader_node_add_all.remove(draw_shader_menu)
+    i18n.unregister()

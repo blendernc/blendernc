@@ -1,0 +1,924 @@
+# BlenderNC translation (Spanish).
+# Machine-drafted; needs review by a fluent speaker.
+# Update with update_translations.py; see the contributor guide.
+msgid ""
+msgstr ""
+"Project-Id-Version: BlenderNC 0.14.0\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: bpy.types.Import_OT_mfdataset
+msgctxt "Operator"
+msgid "Load Datacube"
+msgstr "Cargar cubo de datos"
+
+#: bpy.types.Import_OT_mfdataset
+msgid "Import Datacube with xarray"
+msgstr "Importar un cubo de datos con xarray"
+
+#: bpy.types.Import_OT_CreateGrid
+msgctxt "Operator"
+msgid "Create Grid"
+msgstr "Crear cuadrícula"
+
+#: bpy.types.Import_OT_CreateGrid
+msgid "Create mesh from datacube coordinates"
+msgstr "Crear una malla a partir de las coordenadas del cubo de datos"
+
+#: bpy.types.Import_OT_CreateVolume
+msgctxt "Operator"
+msgid "Create Volume"
+msgstr "Crear volumen"
+
+#: bpy.types.Import_OT_CreateVolume
+msgid "Write the variable to OpenVDB files and load them as a volume"
+msgstr "Escribir la variable en archivos OpenVDB y cargarlos como un volumen"
+
+#: bpy.types.BlenderNCBakeFromAttribute
+#: blendernc/panels_draw.py
+msgctxt "Operator"
+msgid "Apply Material"
+msgstr "Aplicar material"
+
+#: bpy.types.BlenderNCBakeFromAttribute
+msgid "Colour the object from the variable written by the texture node"
+msgstr "Colorear el objeto con la variable escrita por el nodo de textura"
+
+#: bpy.types.BlenderNC_UI_PT_3D_VIEW
+msgid "Datacube Load"
+msgstr "Carga del cubo de datos"
+
+#: bpy.types.BlenderNC_NODE_PT_SETTINGS
+msgid "Settings"
+msgstr "Opciones"
+
+#: bpy.types.BlenderNC_UI_Properties.datacube_file
+msgid "Datacube file to import, or a glob pattern matching several"
+msgstr "Archivo del cubo de datos a importar, o un patrón glob que coincida con varios"
+
+#: bpy.types.BlenderNC_UI_Properties.variable
+#: bpy.types.DatacubeVariable.datacube_vars
+msgctxt "BlenderNC_Data"
+msgid "Select Variable"
+msgstr "Seleccionar variable"
+
+#: bpy.types.BlenderNC_Settings.lock_range
+msgid "Lock range"
+msgstr "Bloquear rango"
+
+#: bpy.types.BlenderNC_Settings.lock_range
+msgid "Keep the stored min and max of each texture, so the colour scale stays fixed when the resolution or the data changes"
+msgstr "Conservar el mínimo y el máximo guardados de cada textura, para que la escala de colores no cambie cuando cambian la resolución o los datos"
+
+#: bpy.types.DatacubeImport
+msgid "Datacube Import"
+msgstr "Importar cubo de datos"
+
+#: bpy.types.DatacubeImport.datacube_file
+msgid "Filepath used for importing the file"
+msgstr "Ruta usada para importar el archivo"
+
+#: bpy.types.DatacubeVariable
+#: blendernc/nodes.py
+msgid "Datacube Variable"
+msgstr "Variable del cubo de datos"
+
+#: bpy.types.DatacubeVariable.datacube_vars
+msgid "Variable carried by the output, when there are too many variables for one output each"
+msgstr "Variable que lleva la salida, cuando hay demasiadas variables para una salida por variable"
+
+#: bpy.types.DatacubeCoords
+msgid "Datacube Coords"
+msgstr "Coordenadas del cubo de datos"
+
+#: bpy.types.DatacubeGrid
+msgid "Datacube Grid"
+msgstr "Cuadrícula del cubo de datos"
+
+#: bpy.types.DatacubeGrid.max_edge
+msgid "Max Edge"
+msgstr "Borde máximo"
+
+#: bpy.types.DatacubeGrid.max_edge
+msgid "Scattered points only: drop triangles whose longest edge is more than this many times the spacing of the points around them, such as those bridging land. 0 keeps every triangle"
+msgstr "Solo puntos dispersos: descartar los triángulos cuyo borde más largo supera este número de veces la separación de los puntos que los rodean, como los que cruzan tierra firme. 0 conserva todos los triángulos"
+
+#: bpy.types.DatacubeVolume
+msgid "Datacube Volume"
+msgstr "Volumen del cubo de datos"
+
+#: bpy.types.DatacubeVolume.volume_obj_name
+msgid "Volume name"
+msgstr "Nombre del volumen"
+
+#: bpy.types.DatacubeVolume.volume_obj_name
+msgid "Name of the Volume object to create or update"
+msgstr "Nombre del objeto Volumen que se crea o actualiza"
+
+#: bpy.types.DatacubeVolume.animate_dim
+msgctxt "BlenderNC_Data"
+msgid "Animate along"
+msgstr "Animar a lo largo de"
+
+#: bpy.types.DatacubeVolume.animate_dim
+msgid "Dimension spread over frames; the others form the volume"
+msgstr "Dimensión repartida en fotogramas; las demás forman el volumen"
+
+#: bpy.types.DatacubeVolume.frame_mode
+msgid "Frames"
+msgstr "Fotogramas"
+
+#: bpy.types.DatacubeVolume.frame_mode:SEQUENCE
+msgid "Bake all frames"
+msgstr "Capturar todos los fotogramas"
+
+#: bpy.types.DatacubeVolume.frame_mode
+msgid "Write one VDB file per frame; plays and renders without BlenderNC"
+msgstr "Escribir un archivo VDB por fotograma; se reproduce y se renderiza sin BlenderNC"
+
+#: bpy.types.DatacubeVolume.frame_mode:LIVE
+msgid "Current frame"
+msgstr "Fotograma actual"
+
+#: bpy.types.DatacubeVolume.frame_mode
+msgid "Write only the frame shown; less disk, playback needs BlenderNC"
+msgstr "Escribir solo el fotograma mostrado; ocupa menos disco, la reproducción necesita BlenderNC"
+
+#: bpy.types.DatacubeVolume.vertical_mode
+msgid "Vertical"
+msgstr "Vertical"
+
+#: bpy.types.DatacubeVolume.vertical_mode
+msgid "How unevenly spaced vertical levels become voxels"
+msgstr "Cómo se convierten en vóxeles los niveles verticales con separación irregular"
+
+#: bpy.types.DatacubeVolume.vertical_mode:DEPTH
+msgid "True depth"
+msgstr "Profundidad real"
+
+#: bpy.types.DatacubeVolume.vertical_mode
+msgid "Place unevenly spaced levels at their height, interpolated onto evenly spaced voxels"
+msgstr "Colocar los niveles con separación irregular a su altura, interpolados sobre vóxeles con separación regular"
+
+#: bpy.types.DatacubeVolume.vertical_mode:LEVELS
+msgid "One voxel per level"
+msgstr "Un vóxel por nivel"
+
+#: bpy.types.DatacubeVolume.vertical_mode
+msgid "Stack the levels one voxel each, whatever their spacing"
+msgstr "Apilar los niveles a un vóxel cada uno, sea cual sea su separación"
+
+#: bpy.types.DatacubeVolume.vertical_voxels
+msgid "Vertical voxels"
+msgstr "Vóxeles verticales"
+
+#: bpy.types.DatacubeVolume.vertical_voxels
+msgid "Voxels along unevenly spaced levels in True depth mode; 0 follows the finest spacing, up to twice the number of levels"
+msgstr "Vóxeles a lo largo de niveles con separación irregular en el modo Profundidad real; 0 sigue la separación más fina, hasta el doble del número de niveles"
+
+#: bpy.types.DatacubeVolume.vertical_scale
+msgid "Vertical scale"
+msgstr "Escala vertical"
+
+#: bpy.types.DatacubeVolume.vertical_scale
+msgid "Multiplies the numeric vertical coordinate; without one, the height of one voxel"
+msgstr "Multiplica la coordenada vertical numérica; sin ella, la altura de un vóxel"
+
+#: bpy.types.DatacubeVolume.vdb_dir
+msgid "VDB folder"
+msgstr "Carpeta VDB"
+
+#: bpy.types.DatacubeVolume.vdb_dir
+msgid "Folder for the VDB files ('//' is next to the .blend file)"
+msgstr "Carpeta de los archivos VDB ('//' es junto al archivo .blend)"
+
+#: bpy.types.DatacubeVolume.message
+#: bpy.types.DatacubeTexture.message
+#: bpy.types.DatacubeAnimateTexture.message
+msgid "Message"
+msgstr "Mensaje"
+
+#: bpy.types.DatacubeVolume.message
+msgid "Why the volume could not be baked"
+msgstr "Por qué no se pudo capturar el volumen"
+
+#: bpy.types.DatacubeSlice
+msgid "Datacube Slice"
+msgstr "Corte del cubo de datos"
+
+#: bpy.types.DatacubeSlice.datacube_coords
+#: bpy.types.DatacubeSubsample.datacube_coords
+#: bpy.types.DatacubeSelect.datacube_coords
+msgctxt "BlenderNC_Data"
+msgid "Coordinate"
+msgstr "Coordenada"
+
+#: bpy.types.DatacubeSlice.slice_by
+msgctxt "BlenderNC"
+msgid "Slice by"
+msgstr "Cortar por"
+
+#: bpy.types.DatacubeSlice.slice_by:INDEX
+#: bpy.types.DatacubeSelect.index
+msgctxt "BlenderNC"
+msgid "Index"
+msgstr "Índice"
+
+#: bpy.types.DatacubeSlice.slice_by
+msgid "Keep the positions from First to Last"
+msgstr "Conservar las posiciones de Primero a Último"
+
+#: bpy.types.DatacubeSlice.slice_by:VALUE
+msgctxt "BlenderNC"
+msgid "Value"
+msgstr "Valor"
+
+#: bpy.types.DatacubeSlice.slice_by
+msgid "Keep the values from Minimum to Maximum"
+msgstr "Conservar los valores de Mínimo a Máximo"
+
+#: bpy.types.DatacubeSlice.first
+msgid "First"
+msgstr "Primero"
+
+#: bpy.types.DatacubeSlice.first
+msgid "First position kept along the coordinate"
+msgstr "Primera posición conservada a lo largo de la coordenada"
+
+#: bpy.types.DatacubeSlice.last
+msgid "Last"
+msgstr "Último"
+
+#: bpy.types.DatacubeSlice.last
+msgid "Last position kept (clamped to the coordinate size)"
+msgstr "Última posición conservada (limitada al tamaño de la coordenada)"
+
+#: bpy.types.DatacubeSlice.minimum
+msgid "Minimum"
+msgstr "Mínimo"
+
+#: bpy.types.DatacubeSlice.minimum
+msgid "Smallest coordinate value kept"
+msgstr "Menor valor de la coordenada conservado"
+
+#: bpy.types.DatacubeSlice.maximum
+msgid "Maximum"
+msgstr "Máximo"
+
+#: bpy.types.DatacubeSlice.maximum
+msgid "Largest coordinate value kept"
+msgstr "Mayor valor de la coordenada conservado"
+
+#: bpy.types.DatacubeSubsample
+msgid "Datacube Subsample"
+msgstr "Submuestreo del cubo de datos"
+
+#: bpy.types.DatacubeSubsample.step
+#: bpy.types.DatacubeResolution.step
+#: blendernc/panels_draw.py
+msgid "Step"
+msgstr "Paso"
+
+#: bpy.types.DatacubeSubsample.step
+msgid "Keep one sample every N indices (1 = full resolution)"
+msgstr "Conservar una muestra cada N índices (1 = resolución completa)"
+
+#: bpy.types.DatacubeResolution
+msgid "Datacube Resolution"
+msgstr "Resolución del cubo de datos"
+
+#: bpy.types.DatacubeResolution.step
+msgid "Keep one surface sample every N indices (1 = full)"
+msgstr "Conservar una muestra de superficie cada N índices (1 = completa)"
+
+#: bpy.types.DatacubeResolution.suggested_step
+msgid "Suggested Step"
+msgstr "Paso sugerido"
+
+#: bpy.types.DatacubeResolution.suggested_step
+msgid "Use the suggested step based on the surface dimensions"
+msgstr "Usar el paso sugerido según las dimensiones de la superficie"
+
+#: bpy.types.DatacubeSelect
+msgid "Datacube Select"
+msgstr "Selección del cubo de datos"
+
+#: bpy.types.DatacubeSelect.index
+msgid "Position along the coordinate to keep (clamped to its size)"
+msgstr "Posición a conservar a lo largo de la coordenada (limitada a su tamaño)"
+
+#: bpy.types.DatacubeTexture
+msgid "Datacube Texture"
+msgstr "Textura del cubo de datos"
+
+#: bpy.types.DatacubeTexture.message
+#: bpy.types.DatacubeAnimateTexture.message
+msgid "Why the variable was not written onto the object"
+msgstr "Por qué la variable no se escribió en el objeto"
+
+#: bpy.types.DatacubeTexture.written
+#: bpy.types.DatacubeAnimateTexture.written
+msgid "Written attribute"
+msgstr "Atributo escrito"
+
+#: bpy.types.DatacubeTexture.written
+#: bpy.types.DatacubeAnimateTexture.written
+msgid "Point attribute this node last wrote onto the object"
+msgstr "Atributo de punto que este nodo escribió por última vez en el objeto"
+
+#: bpy.types.DatacubeAnimateTexture
+msgid "Datacube Animate Texture"
+msgstr "Textura animada del cubo de datos"
+
+#: bpy.types.bNCdatacubeSocket
+msgid "datacube Socket"
+msgstr "Conector de cubo de datos"
+
+#: bpy.types.bNCVariableOrDatacubeSocket
+msgid "Variable or datacube"
+msgstr "Variable o cubo de datos"
+
+#: bpy.types.bNCAnySocket
+msgid "Any"
+msgstr "Cualquiera"
+
+#: bpy.types.BlenderNCNodeImport
+msgid "Import"
+msgstr "Importar"
+
+#: bpy.types.BlenderNCNodeSelection
+msgid "Selection"
+msgstr "Selección"
+
+#: bpy.types.BlenderNCNodeGrid
+msgid "Grid"
+msgstr "Cuadrícula"
+
+#: bpy.types.BlenderNCNodeTexture
+#: blendernc/panels.py
+msgid "Texture"
+msgstr "Textura"
+
+#: bpy.types.DebugNode
+msgid "Debug Node"
+msgstr "Nodo de depuración"
+
+#: bpy.types.BlenderNC_MT_avail_colormaps
+msgid "Select Colormap"
+msgstr "Seleccionar mapa de colores"
+
+#: bpy.types.BlenderNC_OT_select_colormap
+msgctxt "Operator"
+msgid "Select colormap"
+msgstr "Seleccionar mapa de colores"
+
+#: bpy.types.BlenderNC_OT_select_colormap
+msgid "Select colormap"
+msgstr "Seleccionar mapa de colores"
+
+#: bpy.types.BlenderNC_NT_colormap
+msgid "Colormap"
+msgstr "Mapa de colores"
+
+#: bpy.types.BlenderNC_NT_colormap.n_stops
+msgid "# of stops"
+msgstr "N.º de paradas"
+
+#: bpy.types.BlenderNC_NT_colormap.n_stops
+msgid "Number of color stops"
+msgstr "Número de paradas de color"
+
+#: bpy.types.BlenderNC_NT_colormap.fcmap
+msgid "Flip cmap"
+msgstr "Invertir mapa"
+
+#: bpy.types.BlenderNC_NT_colormap.fv_color
+msgid "Fill value color"
+msgstr "Color de valor de relleno"
+
+#: blendernc/decorators.py
+#, python-brace-format
+msgid "Node {node!r} not found."
+msgstr "No se encontró el nodo {node!r}."
+
+#: blendernc/decorators.py
+msgid "Node has no linked inputs. Connect to bake grid."
+msgstr "El nodo no tiene entradas vinculadas. Conéctalo para capturar la cuadrícula."
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Datacube Import"
+msgstr "Importar cubo de datos"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Datacube Variable"
+msgstr "Variable del cubo de datos"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Datacube Coords"
+msgstr "Coordenadas del cubo de datos"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Datacube Grid"
+msgstr "Cuadrícula del cubo de datos"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Datacube Volume"
+msgstr "Volumen del cubo de datos"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Select Variable"
+msgstr "Seleccionar variable"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Select Index"
+msgstr "Seleccionar índice"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Slice Range"
+msgstr "Cortar rango"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Subsample Coordinate"
+msgstr "Submuestrear coordenada"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Resolution"
+msgstr "Resolución"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Texture"
+msgstr "Textura"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Animate Texture"
+msgstr "Animar textura"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Debug Node"
+msgstr "Nodo de depuración"
+
+#: blendernc/nodes.py
+#: blendernc/sockets.py
+msgid "xarray datacube"
+msgstr "cubo de datos xarray"
+
+#: blendernc/nodes.py
+msgid "Datacube path"
+msgstr "Ruta del cubo de datos"
+
+#: blendernc/nodes.py
+msgid "Select Variable:"
+msgstr "Seleccionar variable:"
+
+#: blendernc/nodes.py
+msgctxt "Operator"
+msgid "Bake Grid"
+msgstr "Capturar cuadrícula"
+
+#: blendernc/nodes.py
+msgid "Object"
+msgstr "Objeto"
+
+#: blendernc/nodes.py
+#: blendernc/sockets.py
+msgid "Variable"
+msgstr "Variable"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "No {coord} value in {low:g} to {high:g}."
+msgstr "Ningún valor de {coord} entre {low:g} y {high:g}."
+
+#: blendernc/nodes.py
+msgid "Widen the range."
+msgstr "Amplía el rango."
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Keeps {low} to {high} (positions {first} to {last})"
+msgstr "Conserva de {low} a {high} (posiciones {first} a {last})"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "{coord} is {ndim}D."
+msgstr "{coord} es {ndim}D."
+
+#: blendernc/nodes.py
+msgid "Pick a 1D coordinate."
+msgstr "Elige una coordenada 1D."
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "{coord} is not numeric."
+msgstr "{coord} no es numérica."
+
+#: blendernc/nodes.py
+msgid "Slice it by index."
+msgstr "Córtala por índice."
+
+#: blendernc/nodes.py
+msgid "link a variable."
+msgstr "vincula una variable."
+
+#: blendernc/nodes.py
+msgctxt "Operator"
+msgid "Bake Volume"
+msgstr "Capturar volumen"
+
+#: blendernc/nodes.py
+msgid "no value"
+msgstr "sin valor"
+
+#: blendernc/nodes.py
+msgid "Unchanged since its last push"
+msgstr "Sin cambios desde su último envío"
+
+#: blendernc/nodes.py
+msgid "Changed: its next refresh pushes"
+msgstr "Cambiado: su próxima actualización lo envía"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Summary of {node}:"
+msgstr "Resumen de {node}:"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Pushed state of {node}:"
+msgstr "Estado enviado de {node}:"
+
+#: blendernc/nodes.py
+msgid "(empty: the next refresh pushes)"
+msgstr "(vacío: la próxima actualización lo envía)"
+
+#: blendernc/nodes.py
+msgid "Input"
+msgstr "Entrada"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "From: {node} > {socket}"
+msgstr "Desde: {node} > {socket}"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Type: {kind}"
+msgstr "Tipo: {kind}"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Value: {value}"
+msgstr "Valor: {value}"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Dict keys: {keys}"
+msgstr "Claves del diccionario: {keys}"
+
+#: blendernc/nodes.py
+msgid "no surface dimensions found"
+msgstr "no se encontraron dimensiones de superficie"
+
+#: blendernc/operators.py
+#, python-brace-format
+msgid "Node {node!r} not found in {tree!r}."
+msgstr "No se encontró el nodo {node!r} en {tree!r}."
+
+#: blendernc/operators.py
+#, python-brace-format
+msgid "Could not open {path}."
+msgstr "No se pudo abrir {path}."
+
+#: blendernc/operators.py
+#, python-brace-format
+msgid "Texture node {node!r} not found in {tree!r}."
+msgstr "No se encontró el nodo de textura {node!r} en {tree!r}."
+
+#: blendernc/operators.py
+#, python-brace-format
+msgid "{node}: link a baked Datacube Grid to Object."
+msgstr "{node}: vincula una Cuadrícula del cubo de datos capturada a Objeto."
+
+#: blendernc/operators.py
+#, python-brace-format
+msgid "{node}: {reason}"
+msgstr "{node}: {reason}"
+
+#: blendernc/panels.py
+msgid "Import *.nc, *.zarr, and *.grib files."
+msgstr "Importa archivos *.nc, *.zarr y *.grib."
+
+#: blendernc/panels.py
+msgid "Datacube Path"
+msgstr "Ruta del cubo de datos"
+
+#: blendernc/panels_draw.py
+msgid "Select coords:"
+msgstr "Seleccionar coordenadas:"
+
+#: blendernc/panels_draw.py
+msgid "Select variable:"
+msgstr "Seleccionar variable:"
+
+#: blendernc/panels_draw.py
+msgid "Resolution and Grid:"
+msgstr "Resolución y cuadrícula:"
+
+#: blendernc/panels_draw.py
+msgid "Suggest step"
+msgstr "Sugerir paso"
+
+#: blendernc/panels_draw.py
+#, python-brace-format
+msgid "Step {step}"
+msgstr "Paso {step}"
+
+#: blendernc/shader_nodes.py
+#, python-brace-format
+msgid "Colormap node {node!r} not found."
+msgstr "No se encontró el nodo de mapa de colores {node!r}."
+
+#: blendernc/shader_nodes.py
+msgctxt "Operator"
+msgid "Colormap"
+msgstr "Mapa de colores"
+
+#: blendernc/ui.py
+#, python-brace-format
+msgid "No file matches {path!r}."
+msgstr "Ningún archivo coincide con {path!r}."
+
+#: blendernc/utils.py
+#, python-brace-format
+msgid "Could not open {path}: {error}"
+msgstr "No se pudo abrir {path}: {error}"
+
+#: blendernc/utils.py
+msgid "Select variable"
+msgstr "Seleccionar variable"
+
+#: blendernc/utils.py
+msgid "No variable"
+msgstr "Sin variable"
+
+#: blendernc/utils.py
+msgid "Select coordinate"
+msgstr "Seleccionar coordenada"
+
+#: blendernc/utils.py
+msgid "No Coordinate"
+msgstr "Sin coordenada"
+
+#: blendernc/utils.py
+#, python-brace-format
+msgid "{name} is not a mesh."
+msgstr "{name} no es una malla."
+
+#: blendernc/utils.py
+msgid "Link a baked Datacube Grid."
+msgstr "Vincula una Cuadrícula del cubo de datos capturada."
+
+#: blendernc/utils.py
+#: blendernc/volume_utils.py
+#, python-brace-format
+msgid "{variable} is not in the datacube."
+msgstr "{variable} no está en el cubo de datos."
+
+#: blendernc/utils.py
+#, python-brace-format
+msgid "{name} is not a mesh ({type}); choose another grid name."
+msgstr "{name} no es una malla ({type}); elige otro nombre de cuadrícula."
+
+#: blendernc/volume_utils.py
+msgid ""
+"Unsaved .blend file: the VDB files are temporary\n"
+"and deleted on quit. Save the file and bake again."
+msgstr ""
+"Archivo .blend sin guardar: los archivos VDB son temporales\n"
+"y se borran al salir. Guarda el archivo y vuelve a capturar."
+
+#: blendernc/volume_utils.py
+msgid "Auto"
+msgstr "Automático"
+
+#: blendernc/volume_utils.py
+msgid "Animate the time dimension of a 4D field only"
+msgstr "Animar solo la dimensión de tiempo de un campo 4D"
+
+#: blendernc/volume_utils.py
+msgid "None (static)"
+msgstr "Ninguna (estático)"
+
+#: blendernc/volume_utils.py
+msgid "Build one static volume"
+msgstr "Construir un único volumen estático"
+
+#: blendernc/volume_utils.py
+#, python-brace-format
+msgid "Animate along {dim}"
+msgstr "Animar a lo largo de {dim}"
+
+#: blendernc/volume_utils.py
+#, python-brace-format
+msgid "{name} is not a volume ({type})."
+msgstr "{name} no es un volumen ({type})."
+
+#: blendernc/volume_utils.py
+msgid "Choose another volume name."
+msgstr "Elige otro nombre de volumen."
+
+#: blendernc/volume_utils.py
+msgid "No variable is linked."
+msgstr "No hay ninguna variable vinculada."
+
+#: blendernc/volume_utils.py
+msgid "Link a Datacube Variable output."
+msgstr "Vincula una salida de Variable del cubo de datos."
+
+#: blendernc/volume_utils.py
+msgid "Link another variable."
+msgstr "Vincula otra variable."
+
+#: blendernc/core/dataset.py
+msgid "Start of filename strings do not match."
+msgstr "El comienzo de los nombres de archivo no coincide."
+
+#: blendernc/core/dataset.py
+msgid "Filenames do not match"
+msgstr "Los nombres de archivo no coinciden"
+
+#: blendernc/core/dataset.py
+msgid "Filenames formats do not match"
+msgstr "Los formatos de los nombres de archivo no coinciden"
+
+#: blendernc/core/fields.py
+msgid "Use a Datacube Animate Texture node to animate the extra dimension, or a Datacube Volume node."
+msgstr "Usa un nodo Textura animada del cubo de datos para animar la dimensión adicional, o un nodo Volumen del cubo de datos."
+
+#: blendernc/core/fields.py
+#: blendernc/core/volume.py
+msgid "Use a Datacube Select node to pick a slice first."
+msgstr "Usa antes un nodo Selección del cubo de datos para elegir un corte."
+
+#: blendernc/core/fields.py
+msgid "Bake the grid from the coordinates of this variable."
+msgstr "Captura la cuadrícula a partir de las coordenadas de esta variable."
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "Use a Datacube Texture node for a {grid}D field."
+msgstr "Usa un nodo Textura del cubo de datos para un campo {grid}D."
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "No dimension of {name} ({dims}) matches the mesh's {vertices} vertices."
+msgstr "Ninguna dimensión de {name} ({dims}) coincide con los {vertices} vértices de la malla."
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "No two dimensions of {name} ({dims}) match the mesh's {vertices} vertices."
+msgstr "Ningún par de dimensiones de {name} ({dims}) coincide con los {vertices} vértices de la malla."
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "An animation needs a {frames}D field."
+msgstr "Una animación necesita un campo {frames}D."
+
+#: blendernc/core/fields.py
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "{name} is {ndim}D ({dims})."
+msgstr "{name} es {ndim}D ({dims})."
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "A texture on this mesh needs a {grid}D field."
+msgstr "Una textura en esta malla necesita un campo {grid}D."
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "{name} has {size} values ({dims}), mesh has {vertices} vertices."
+msgstr "{name} tiene {size} valores ({dims}), la malla tiene {vertices} vértices."
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "{name} spans ({dims}), the grid spans ({baked})."
+msgstr "{name} abarca ({dims}), la cuadrícula abarca ({baked})."
+
+#: blendernc/core/grid.py
+msgid "At least two coordinates (X, Y, Z) are required."
+msgstr "Se necesitan al menos dos coordenadas (X, Y, Z)."
+
+#: blendernc/core/grid.py
+msgid "Coordinates must be either all 1D or all 2D."
+msgstr "Las coordenadas deben ser todas 1D o todas 2D."
+
+#: blendernc/core/grid.py
+msgid "3D coordinates are not yet supported."
+msgstr "Las coordenadas 3D aún no son compatibles."
+
+#: blendernc/core/grid.py
+msgid "Expected either two 1D and one 2D coordinate or three 2D coordinates."
+msgstr "Se esperaban dos coordenadas 1D y una 2D, o tres coordenadas 2D."
+
+#: blendernc/core/grid.py
+#, python-brace-format
+msgid "X, Y and Z do not form one 2D grid: {listed}."
+msgstr "X, Y y Z no forman una única cuadrícula 2D: {listed}."
+
+#: blendernc/core/points.py
+#, python-brace-format
+msgid "{name} spans ({spans}), the points span ({dim})."
+msgstr "{name} abarca ({spans}), los puntos abarcan ({dim})."
+
+#: blendernc/core/points.py
+msgid "Link coordinates over the points only, or select a slice first."
+msgstr "Vincula solo coordenadas sobre los puntos, o selecciona antes un corte."
+
+#: blendernc/core/points.py
+#, python-brace-format
+msgid "Points along {dim} need an X and a Y coordinate."
+msgstr "Los puntos a lo largo de {dim} necesitan una coordenada X y una Y."
+
+#: blendernc/core/points.py
+msgid "Link the longitude to X and the latitude to Y."
+msgstr "Vincula la longitud a X y la latitud a Y."
+
+#: blendernc/core/points.py
+#, python-brace-format
+msgid "{count} points cannot be triangulated: too few, or in one line."
+msgstr "No se pueden triangular {count} puntos: son muy pocos o están alineados."
+
+#: blendernc/core/points.py
+msgid "Link coordinates that spread the points over a surface."
+msgstr "Vincula coordenadas que repartan los puntos sobre una superficie."
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "{name} has no dimension {choice!r} ({dims})."
+msgstr "{name} no tiene la dimensión {choice!r} ({dims})."
+
+#: blendernc/core/volume.py
+msgid "Pick another dimension in Animate along."
+msgstr "Elige otra dimensión en Animar a lo largo de."
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "{dim} holds scattered points; a volume needs a regular grid."
+msgstr "{dim} contiene puntos dispersos; un volumen necesita una cuadrícula regular."
+
+#: blendernc/core/volume.py
+msgid "Use a Datacube Grid and a Datacube Texture node."
+msgstr "Usa un nodo Cuadrícula del cubo de datos y un nodo Textura del cubo de datos."
+
+#: blendernc/core/volume.py
+msgid "A volume needs a 3D field; use Datacube Texture."
+msgstr "Un volumen necesita un campo 3D; usa Textura del cubo de datos."
+
+#: blendernc/core/volume.py
+msgid "Pick a dimension in Animate along, or select a level first."
+msgstr "Elige una dimensión en Animar a lo largo de, o selecciona antes un nivel."
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "{name} is unevenly spaced:"
+msgstr "{name} tiene separación irregular:"
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "resampled onto {count} even steps."
+msgstr "remuestreado en {count} pasos regulares."
+
+#: blendernc/core/volume.py
+msgid "one voxel per level."
+msgstr "un vóxel por nivel."
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "resampled onto {count} even steps of {step:.3g}."
+msgstr "remuestreado en {count} pasos regulares de {step:.3g}."
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "{x}/{y} are curvilinear:"
+msgstr "{x}/{y} son curvilíneas:"
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "resampled onto a regular {nx} x {ny} grid."
+msgstr "remuestreado en una cuadrícula regular de {nx} x {ny}."

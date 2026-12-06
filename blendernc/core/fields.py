@@ -10,6 +10,8 @@ from math import prod
 
 import numpy as np
 
+from .i18n import N_, UserMessage
+
 logger = logging.getLogger(__name__)
 
 
@@ -17,12 +19,15 @@ logger = logging.getLogger(__name__)
 # mesh as a static texture, keyed by how many more dimensions it has than
 # the grid. Anything above two falls back to the two-dimension hint.
 TEXTURE_DIM_HINTS = {
-    1: (
+    1: N_(
         "Use a Datacube Animate Texture node to animate the extra dimension,"
         " or a Datacube Volume node."
     ),
-    2: "Use a Datacube Select node to pick a slice first.",
+    2: N_("Use a Datacube Select node to pick a slice first."),
 }
+
+# Second line of the messages asking for a grid that fits the variable.
+BAKE_HINT = N_("Bake the grid from the coordinates of this variable.")
 
 
 # Mesh custom property recording the (rows, columns) dimensions of a grid.
@@ -95,8 +100,14 @@ def field_range(values):
 # Advice for a variable an animate texture node cannot animate, keyed by how
 # many more dimensions it has than the grid, two and more sharing one entry.
 ANIMATED_DIM_HINTS = {
-    0: "Use a Datacube Texture node for a {grid}D field.",
-    2: "Use a Datacube Select node to pick a slice first.",
+    0: N_("Use a Datacube Texture node for a {grid}D field."),
+    2: N_("Use a Datacube Select node to pick a slice first."),
+}
+
+# Why no dimensions of a variable fit a mesh, by how many the mesh takes.
+NO_MATCHING_DIMS = {
+    1: N_("No dimension of {name} ({dims}) matches the mesh's {vertices} vertices."),
+    2: N_("No two dimensions of {name} ({dims}) match the mesh's {vertices} vertices."),
 }
 
 
@@ -109,30 +120,35 @@ def animated_field_error(data, mesh):
     Returns
     -------
     tuple
-        ``(dim, "")``, or ``(None, message)`` with two lines: what is wrong,
-        then what to do about it.
+        ``(dim, "")``, or ``(None, message)`` with a two-line
+        :class:`~blendernc.core.i18n.UserMessage`: what is wrong, then what
+        to do about it.
     """
     ndim, grid = len(data.dims), mesh_field_ndim(mesh)
     dims = ", ".join(str(dim) for dim in data.dims)
     if ndim != grid + 1:
         hint = ANIMATED_DIM_HINTS.get(
-            min(max(ndim - grid, -1), 2), "An animation needs a {frames}D field."
+            min(max(ndim - grid, -1), 2), N_("An animation needs a {frames}D field.")
         )
-        hint = hint.format(grid=grid, frames=grid + 1)
-        return None, f"{data.name} is {ndim}D ({dims}).\n{hint}"
+        return None, UserMessage(
+            "{name} is {ndim}D ({dims}).",
+            hint,
+            name=data.name,
+            ndim=ndim,
+            dims=dims,
+            grid=grid,
+            frames=grid + 1,
+        )
     dim = animation_dim(data, mesh)
     if dim is None:
-        return None, (
-            f"No {_dims_word(grid)} of {data.name} ({dims}) match the mesh's "
-            f"{len(mesh.vertices)} vertices.\n"
-            "Bake the grid from the coordinates of this variable."
+        return None, UserMessage(
+            NO_MATCHING_DIMS[min(grid, 2)],
+            BAKE_HINT,
+            name=data.name,
+            dims=dims,
+            vertices=len(mesh.vertices),
         )
     return dim, ""
-
-
-def _dims_word(count):
-    """``"dimension"`` for one, ``"two dimensions"`` for two."""
-    return "dimension" if count == 1 else "two dimensions"
 
 
 def animation_dim(data, mesh):
@@ -190,25 +206,39 @@ def texture_field_error(data, mesh):
     -------
     str
         Empty when the field has the grid's dimensions and one value per
-        vertex. Otherwise two lines: what is wrong, then what to do about it.
+        vertex. Otherwise a two-line :class:`~blendernc.core.i18n.UserMessage`:
+        what is wrong, then what to do about it.
     """
     ndim, grid = len(data.dims), mesh_field_ndim(mesh)
     dims = ", ".join(str(dim) for dim in data.dims)
-    problem = f"{data.name} is {ndim}D ({dims})."
+    values = dict(name=data.name, ndim=ndim, dims=dims, grid=grid)
     if ndim == grid:
-        size, vertices = prod(data.shape), len(mesh.vertices)
-        if size != vertices:
-            return (
-                f"{data.name} has {size} values ({dims}), mesh has {vertices} vertices."
-                "\nBake the grid from the coordinates of this variable."
-            )
-        baked = mesh_grid_dims(mesh)
-        if baked and set(baked) != set(data.dims):
-            return (
-                f"{data.name} spans ({dims}), the grid spans ({', '.join(baked)})."
-                "\nBake the grid from the coordinates of this variable."
-            )
-        return ""
-    if ndim < grid:
-        return problem + f"\nA texture on this mesh needs a {grid}D field."
-    return problem + "\n" + TEXTURE_DIM_HINTS[min(ndim - grid, 2)]
+        return _grid_mismatch(data, mesh, values)
+    hint = (
+        N_("A texture on this mesh needs a {grid}D field.")
+        if ndim < grid
+        else TEXTURE_DIM_HINTS[min(ndim - grid, 2)]
+    )
+    return UserMessage("{name} is {ndim}D ({dims}).", hint, **values)
+
+
+def _grid_mismatch(data, mesh, values):
+    """Why a field with the grid's dimensions does not fit ``mesh``, or ``""``."""
+    size, vertices = prod(data.shape), len(mesh.vertices)
+    if size != vertices:
+        return UserMessage(
+            "{name} has {size} values ({dims}), mesh has {vertices} vertices.",
+            BAKE_HINT,
+            size=size,
+            vertices=vertices,
+            **values,
+        )
+    baked = mesh_grid_dims(mesh)
+    if baked and set(baked) != set(data.dims):
+        return UserMessage(
+            "{name} spans ({dims}), the grid spans ({baked}).",
+            BAKE_HINT,
+            baked=", ".join(baked),
+            **values,
+        )
+    return ""

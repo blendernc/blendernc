@@ -4,8 +4,10 @@ import bpy
 # the node editor can have any name.
 UI_NODE_TREE = "BLENDERNC"
 
-# Names of the nodes in the panel's tree; Blender names a new node after its
-# ``bl_label``, so these are the labels of the nodes ``basic_nodes`` creates.
+# Names of the nodes in the panel's tree. They are given explicitly (see
+# ``basic_nodes``): Blender names a new node after its translated
+# ``bl_label`` when "Translate New Data" is on, so the default name cannot be
+# relied on. They match the English labels, which older files already use.
 UI_IMPORT_NODE = "Datacube Import"
 UI_VARIABLE_NODE = "Datacube Variable"
 UI_COORDS_NODE = "Datacube Coords"
@@ -14,25 +16,23 @@ UI_TEXTURE_NODE = "Datacube Texture"
 UI_STEP_NODE = "Datacube Resolution"
 
 basic_nodes = {
-    "BlenderNCNodeImport": {
+    UI_IMPORT_NODE: {
+        "type": "BlenderNCNodeImport",
+        "links": {"xarray datacube": {UI_STEP_NODE: "xarray datacube"}},
+    },
+    UI_STEP_NODE: {
+        "type": "BlenderNCNodeResolution",
         "links": {
             "xarray datacube": {
-                "BlenderNCNodeResolution": "xarray datacube",
+                UI_COORDS_NODE: "xarray datacube",
+                UI_VARIABLE_NODE: "xarray datacube",
             }
-        }
+        },
     },
-    "BlenderNCNodeResolution": {
-        "links": {
-            "xarray datacube": {
-                "BlenderNCNodeCoords": "xarray datacube",
-                "BlenderNCNodeVariable": "xarray datacube",
-            }
-        }
-    },
-    "BlenderNCNodeCoords": {},
-    "BlenderNCNodeVariable": {},
-    "BlenderNCNodeGrid": {},
-    "BlenderNCNodeTexture": {},
+    UI_COORDS_NODE: {"type": "BlenderNCNodeCoords"},
+    UI_VARIABLE_NODE: {"type": "BlenderNCNodeVariable"},
+    UI_GRID_NODE: {"type": "BlenderNCNodeGrid"},
+    UI_TEXTURE_NODE: {"type": "BlenderNCNodeTexture"},
 }
 
 locations = [

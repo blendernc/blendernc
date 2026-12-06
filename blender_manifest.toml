@@ -13,4 +13,4 @@ platforms = [ "windows-x64", "macos-arm64", "linux-x64",]
 wheels = [ ]
 
 [build]
-paths_exclude_pattern = [ "__pycache__/", "/.*", "/docs/", "/tests/", "/release/", "/dist_ext/", "*.blend", "*.blend1", "*.zip", "/poetry.lock", "/pyproject.toml", "/requirements.txt", "/update_wheels.py", "/blendernc.code-workspace", "/improvements.md", "/potential_bugs.md", "/CHANGELOG.md",]
+paths_exclude_pattern = [ "__pycache__/", "/.*", "/docs/", "/tests/", "/release/", "/dist_ext/", "*.blend", "*.blend1", "*.zip", "/poetry.lock", "/pyproject.toml", "/requirements.txt", "/update_wheels.py", "/update_translations.py", "*.pot", "/blendernc.code-workspace", "/improvements.md", "/potential_bugs.md", "/CHANGELOG.md",]

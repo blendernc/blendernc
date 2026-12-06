@@ -1,0 +1,924 @@
+# BlenderNC translation (Simplified Chinese).
+# Machine-drafted; needs review by a fluent speaker.
+# Update with update_translations.py; see the contributor guide.
+msgid ""
+msgstr ""
+"Project-Id-Version: BlenderNC 0.14.0\n"
+"Language: zh_HANS\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: bpy.types.Import_OT_mfdataset
+msgctxt "Operator"
+msgid "Load Datacube"
+msgstr "加载数据立方体"
+
+#: bpy.types.Import_OT_mfdataset
+msgid "Import Datacube with xarray"
+msgstr "使用 xarray 导入数据立方体"
+
+#: bpy.types.Import_OT_CreateGrid
+msgctxt "Operator"
+msgid "Create Grid"
+msgstr "创建栅格"
+
+#: bpy.types.Import_OT_CreateGrid
+msgid "Create mesh from datacube coordinates"
+msgstr "根据数据立方体的坐标创建网格"
+
+#: bpy.types.Import_OT_CreateVolume
+msgctxt "Operator"
+msgid "Create Volume"
+msgstr "创建体积"
+
+#: bpy.types.Import_OT_CreateVolume
+msgid "Write the variable to OpenVDB files and load them as a volume"
+msgstr "将变量写入 OpenVDB 文件并作为体积加载"
+
+#: bpy.types.BlenderNCBakeFromAttribute
+#: blendernc/panels_draw.py
+msgctxt "Operator"
+msgid "Apply Material"
+msgstr "应用材质"
+
+#: bpy.types.BlenderNCBakeFromAttribute
+msgid "Colour the object from the variable written by the texture node"
+msgstr "根据纹理节点写入的变量为物体着色"
+
+#: bpy.types.BlenderNC_UI_PT_3D_VIEW
+msgid "Datacube Load"
+msgstr "数据立方体加载"
+
+#: bpy.types.BlenderNC_NODE_PT_SETTINGS
+msgid "Settings"
+msgstr "设置"
+
+#: bpy.types.BlenderNC_UI_Properties.datacube_file
+msgid "Datacube file to import, or a glob pattern matching several"
+msgstr "要导入的数据立方体文件，或匹配多个文件的 glob 模式"
+
+#: bpy.types.BlenderNC_UI_Properties.variable
+#: bpy.types.DatacubeVariable.datacube_vars
+msgctxt "BlenderNC_Data"
+msgid "Select Variable"
+msgstr "选择变量"
+
+#: bpy.types.BlenderNC_Settings.lock_range
+msgid "Lock range"
+msgstr "锁定范围"
+
+#: bpy.types.BlenderNC_Settings.lock_range
+msgid "Keep the stored min and max of each texture, so the colour scale stays fixed when the resolution or the data changes"
+msgstr "保留每个纹理已存储的最小值和最大值，使分辨率或数据变化时色标保持不变"
+
+#: bpy.types.DatacubeImport
+msgid "Datacube Import"
+msgstr "数据立方体导入"
+
+#: bpy.types.DatacubeImport.datacube_file
+msgid "Filepath used for importing the file"
+msgstr "导入文件所用的文件路径"
+
+#: bpy.types.DatacubeVariable
+#: blendernc/nodes.py
+msgid "Datacube Variable"
+msgstr "数据立方体变量"
+
+#: bpy.types.DatacubeVariable.datacube_vars
+msgid "Variable carried by the output, when there are too many variables for one output each"
+msgstr "当变量太多、无法每个变量一个输出时，该输出携带的变量"
+
+#: bpy.types.DatacubeCoords
+msgid "Datacube Coords"
+msgstr "数据立方体坐标"
+
+#: bpy.types.DatacubeGrid
+msgid "Datacube Grid"
+msgstr "数据立方体栅格"
+
+#: bpy.types.DatacubeGrid.max_edge
+msgid "Max Edge"
+msgstr "最大边长"
+
+#: bpy.types.DatacubeGrid.max_edge
+msgid "Scattered points only: drop triangles whose longest edge is more than this many times the spacing of the points around them, such as those bridging land. 0 keeps every triangle"
+msgstr "仅限散点：删除最长边超过周围点间距此倍数的三角形，例如跨越陆地的三角形。0 表示保留所有三角形"
+
+#: bpy.types.DatacubeVolume
+msgid "Datacube Volume"
+msgstr "数据立方体体积"
+
+#: bpy.types.DatacubeVolume.volume_obj_name
+msgid "Volume name"
+msgstr "体积名称"
+
+#: bpy.types.DatacubeVolume.volume_obj_name
+msgid "Name of the Volume object to create or update"
+msgstr "要创建或更新的体积物体的名称"
+
+#: bpy.types.DatacubeVolume.animate_dim
+msgctxt "BlenderNC_Data"
+msgid "Animate along"
+msgstr "动画维度"
+
+#: bpy.types.DatacubeVolume.animate_dim
+msgid "Dimension spread over frames; the others form the volume"
+msgstr "分布到各帧的维度；其余维度构成体积"
+
+#: bpy.types.DatacubeVolume.frame_mode
+msgid "Frames"
+msgstr "帧"
+
+#: bpy.types.DatacubeVolume.frame_mode:SEQUENCE
+msgid "Bake all frames"
+msgstr "烘焙所有帧"
+
+#: bpy.types.DatacubeVolume.frame_mode
+msgid "Write one VDB file per frame; plays and renders without BlenderNC"
+msgstr "每帧写入一个 VDB 文件；无需 BlenderNC 即可播放和渲染"
+
+#: bpy.types.DatacubeVolume.frame_mode:LIVE
+msgid "Current frame"
+msgstr "当前帧"
+
+#: bpy.types.DatacubeVolume.frame_mode
+msgid "Write only the frame shown; less disk, playback needs BlenderNC"
+msgstr "只写入当前显示的帧；占用磁盘更少，播放需要 BlenderNC"
+
+#: bpy.types.DatacubeVolume.vertical_mode
+msgid "Vertical"
+msgstr "垂直"
+
+#: bpy.types.DatacubeVolume.vertical_mode
+msgid "How unevenly spaced vertical levels become voxels"
+msgstr "间距不均匀的垂直层如何转换为体素"
+
+#: bpy.types.DatacubeVolume.vertical_mode:DEPTH
+msgid "True depth"
+msgstr "真实深度"
+
+#: bpy.types.DatacubeVolume.vertical_mode
+msgid "Place unevenly spaced levels at their height, interpolated onto evenly spaced voxels"
+msgstr "将间距不均匀的层放在其实际高度，并插值到等间距的体素上"
+
+#: bpy.types.DatacubeVolume.vertical_mode:LEVELS
+msgid "One voxel per level"
+msgstr "每层一个体素"
+
+#: bpy.types.DatacubeVolume.vertical_mode
+msgid "Stack the levels one voxel each, whatever their spacing"
+msgstr "无论间距如何，每层堆叠一个体素"
+
+#: bpy.types.DatacubeVolume.vertical_voxels
+msgid "Vertical voxels"
+msgstr "垂直体素数"
+
+#: bpy.types.DatacubeVolume.vertical_voxels
+msgid "Voxels along unevenly spaced levels in True depth mode; 0 follows the finest spacing, up to twice the number of levels"
+msgstr "真实深度模式下沿间距不均匀的层的体素数；0 表示按最细间距，最多为层数的两倍"
+
+#: bpy.types.DatacubeVolume.vertical_scale
+msgid "Vertical scale"
+msgstr "垂直缩放"
+
+#: bpy.types.DatacubeVolume.vertical_scale
+msgid "Multiplies the numeric vertical coordinate; without one, the height of one voxel"
+msgstr "数值垂直坐标的倍数；若无垂直坐标，则为一个体素的高度"
+
+#: bpy.types.DatacubeVolume.vdb_dir
+msgid "VDB folder"
+msgstr "VDB 文件夹"
+
+#: bpy.types.DatacubeVolume.vdb_dir
+msgid "Folder for the VDB files ('//' is next to the .blend file)"
+msgstr "VDB 文件所在的文件夹（'//' 表示与 .blend 文件同一位置）"
+
+#: bpy.types.DatacubeVolume.message
+#: bpy.types.DatacubeTexture.message
+#: bpy.types.DatacubeAnimateTexture.message
+msgid "Message"
+msgstr "消息"
+
+#: bpy.types.DatacubeVolume.message
+msgid "Why the volume could not be baked"
+msgstr "体积无法烘焙的原因"
+
+#: bpy.types.DatacubeSlice
+msgid "Datacube Slice"
+msgstr "数据立方体切片"
+
+#: bpy.types.DatacubeSlice.datacube_coords
+#: bpy.types.DatacubeSubsample.datacube_coords
+#: bpy.types.DatacubeSelect.datacube_coords
+msgctxt "BlenderNC_Data"
+msgid "Coordinate"
+msgstr "坐标"
+
+#: bpy.types.DatacubeSlice.slice_by
+msgctxt "BlenderNC"
+msgid "Slice by"
+msgstr "切片方式"
+
+#: bpy.types.DatacubeSlice.slice_by:INDEX
+#: bpy.types.DatacubeSelect.index
+msgctxt "BlenderNC"
+msgid "Index"
+msgstr "索引"
+
+#: bpy.types.DatacubeSlice.slice_by
+msgid "Keep the positions from First to Last"
+msgstr "保留从第一个到最后一个的位置"
+
+#: bpy.types.DatacubeSlice.slice_by:VALUE
+msgctxt "BlenderNC"
+msgid "Value"
+msgstr "值"
+
+#: bpy.types.DatacubeSlice.slice_by
+msgid "Keep the values from Minimum to Maximum"
+msgstr "保留从最小值到最大值的数值"
+
+#: bpy.types.DatacubeSlice.first
+msgid "First"
+msgstr "第一个"
+
+#: bpy.types.DatacubeSlice.first
+msgid "First position kept along the coordinate"
+msgstr "沿坐标保留的第一个位置"
+
+#: bpy.types.DatacubeSlice.last
+msgid "Last"
+msgstr "最后一个"
+
+#: bpy.types.DatacubeSlice.last
+msgid "Last position kept (clamped to the coordinate size)"
+msgstr "保留的最后一个位置（限制在坐标大小内）"
+
+#: bpy.types.DatacubeSlice.minimum
+msgid "Minimum"
+msgstr "最小值"
+
+#: bpy.types.DatacubeSlice.minimum
+msgid "Smallest coordinate value kept"
+msgstr "保留的最小坐标值"
+
+#: bpy.types.DatacubeSlice.maximum
+msgid "Maximum"
+msgstr "最大值"
+
+#: bpy.types.DatacubeSlice.maximum
+msgid "Largest coordinate value kept"
+msgstr "保留的最大坐标值"
+
+#: bpy.types.DatacubeSubsample
+msgid "Datacube Subsample"
+msgstr "数据立方体降采样"
+
+#: bpy.types.DatacubeSubsample.step
+#: bpy.types.DatacubeResolution.step
+#: blendernc/panels_draw.py
+msgid "Step"
+msgstr "步长"
+
+#: bpy.types.DatacubeSubsample.step
+msgid "Keep one sample every N indices (1 = full resolution)"
+msgstr "每 N 个索引保留一个采样（1 = 完整分辨率）"
+
+#: bpy.types.DatacubeResolution
+msgid "Datacube Resolution"
+msgstr "数据立方体分辨率"
+
+#: bpy.types.DatacubeResolution.step
+msgid "Keep one surface sample every N indices (1 = full)"
+msgstr "每 N 个索引保留一个表面采样（1 = 完整）"
+
+#: bpy.types.DatacubeResolution.suggested_step
+msgid "Suggested Step"
+msgstr "建议步长"
+
+#: bpy.types.DatacubeResolution.suggested_step
+msgid "Use the suggested step based on the surface dimensions"
+msgstr "使用根据表面维度建议的步长"
+
+#: bpy.types.DatacubeSelect
+msgid "Datacube Select"
+msgstr "数据立方体选择"
+
+#: bpy.types.DatacubeSelect.index
+msgid "Position along the coordinate to keep (clamped to its size)"
+msgstr "沿坐标要保留的位置（限制在其大小内）"
+
+#: bpy.types.DatacubeTexture
+msgid "Datacube Texture"
+msgstr "数据立方体纹理"
+
+#: bpy.types.DatacubeTexture.message
+#: bpy.types.DatacubeAnimateTexture.message
+msgid "Why the variable was not written onto the object"
+msgstr "变量未写入物体的原因"
+
+#: bpy.types.DatacubeTexture.written
+#: bpy.types.DatacubeAnimateTexture.written
+msgid "Written attribute"
+msgstr "已写入的属性"
+
+#: bpy.types.DatacubeTexture.written
+#: bpy.types.DatacubeAnimateTexture.written
+msgid "Point attribute this node last wrote onto the object"
+msgstr "此节点最近写入物体的点属性"
+
+#: bpy.types.DatacubeAnimateTexture
+msgid "Datacube Animate Texture"
+msgstr "数据立方体动画纹理"
+
+#: bpy.types.bNCdatacubeSocket
+msgid "datacube Socket"
+msgstr "数据立方体接口"
+
+#: bpy.types.bNCVariableOrDatacubeSocket
+msgid "Variable or datacube"
+msgstr "变量或数据立方体"
+
+#: bpy.types.bNCAnySocket
+msgid "Any"
+msgstr "任意"
+
+#: bpy.types.BlenderNCNodeImport
+msgid "Import"
+msgstr "导入"
+
+#: bpy.types.BlenderNCNodeSelection
+msgid "Selection"
+msgstr "选择"
+
+#: bpy.types.BlenderNCNodeGrid
+msgid "Grid"
+msgstr "栅格"
+
+#: bpy.types.BlenderNCNodeTexture
+#: blendernc/panels.py
+msgid "Texture"
+msgstr "纹理"
+
+#: bpy.types.DebugNode
+msgid "Debug Node"
+msgstr "调试节点"
+
+#: bpy.types.BlenderNC_MT_avail_colormaps
+msgid "Select Colormap"
+msgstr "选择色图"
+
+#: bpy.types.BlenderNC_OT_select_colormap
+msgctxt "Operator"
+msgid "Select colormap"
+msgstr "选择色图"
+
+#: bpy.types.BlenderNC_OT_select_colormap
+msgid "Select colormap"
+msgstr "选择色图"
+
+#: bpy.types.BlenderNC_NT_colormap
+msgid "Colormap"
+msgstr "色图"
+
+#: bpy.types.BlenderNC_NT_colormap.n_stops
+msgid "# of stops"
+msgstr "色标点数"
+
+#: bpy.types.BlenderNC_NT_colormap.n_stops
+msgid "Number of color stops"
+msgstr "颜色色标点的数量"
+
+#: bpy.types.BlenderNC_NT_colormap.fcmap
+msgid "Flip cmap"
+msgstr "反转色图"
+
+#: bpy.types.BlenderNC_NT_colormap.fv_color
+msgid "Fill value color"
+msgstr "缺测值颜色"
+
+#: blendernc/decorators.py
+#, python-brace-format
+msgid "Node {node!r} not found."
+msgstr "未找到节点 {node!r}。"
+
+#: blendernc/decorators.py
+msgid "Node has no linked inputs. Connect to bake grid."
+msgstr "节点没有已关联的输入。请连接后烘焙栅格。"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Datacube Import"
+msgstr "数据立方体导入"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Datacube Variable"
+msgstr "数据立方体变量"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Datacube Coords"
+msgstr "数据立方体坐标"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Datacube Grid"
+msgstr "数据立方体栅格"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Datacube Volume"
+msgstr "数据立方体体积"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Select Variable"
+msgstr "选择变量"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Select Index"
+msgstr "选择索引"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Slice Range"
+msgstr "切片范围"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Subsample Coordinate"
+msgstr "降采样坐标"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Resolution"
+msgstr "分辨率"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Texture"
+msgstr "纹理"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Animate Texture"
+msgstr "动画纹理"
+
+#: blendernc/menus.py
+msgctxt "Operator"
+msgid "Debug Node"
+msgstr "调试节点"
+
+#: blendernc/nodes.py
+#: blendernc/sockets.py
+msgid "xarray datacube"
+msgstr "xarray 数据立方体"
+
+#: blendernc/nodes.py
+msgid "Datacube path"
+msgstr "数据立方体路径"
+
+#: blendernc/nodes.py
+msgid "Select Variable:"
+msgstr "选择变量："
+
+#: blendernc/nodes.py
+msgctxt "Operator"
+msgid "Bake Grid"
+msgstr "烘焙栅格"
+
+#: blendernc/nodes.py
+msgid "Object"
+msgstr "物体"
+
+#: blendernc/nodes.py
+#: blendernc/sockets.py
+msgid "Variable"
+msgstr "变量"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "No {coord} value in {low:g} to {high:g}."
+msgstr "{coord} 在 {low:g} 到 {high:g} 之间没有值。"
+
+#: blendernc/nodes.py
+msgid "Widen the range."
+msgstr "请扩大范围。"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Keeps {low} to {high} (positions {first} to {last})"
+msgstr "保留 {low} 到 {high}（位置 {first} 到 {last}）"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "{coord} is {ndim}D."
+msgstr "{coord} 为 {ndim}D。"
+
+#: blendernc/nodes.py
+msgid "Pick a 1D coordinate."
+msgstr "请选择一维坐标。"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "{coord} is not numeric."
+msgstr "{coord} 不是数值型。"
+
+#: blendernc/nodes.py
+msgid "Slice it by index."
+msgstr "请按索引切片。"
+
+#: blendernc/nodes.py
+msgid "link a variable."
+msgstr "请关联一个变量。"
+
+#: blendernc/nodes.py
+msgctxt "Operator"
+msgid "Bake Volume"
+msgstr "烘焙体积"
+
+#: blendernc/nodes.py
+msgid "no value"
+msgstr "无值"
+
+#: blendernc/nodes.py
+msgid "Unchanged since its last push"
+msgstr "自上次推送以来未改变"
+
+#: blendernc/nodes.py
+msgid "Changed: its next refresh pushes"
+msgstr "已改变：下次刷新时推送"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Summary of {node}:"
+msgstr "{node} 的摘要："
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Pushed state of {node}:"
+msgstr "{node} 已推送的状态："
+
+#: blendernc/nodes.py
+msgid "(empty: the next refresh pushes)"
+msgstr "（空：下次刷新时推送）"
+
+#: blendernc/nodes.py
+msgid "Input"
+msgstr "输入"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "From: {node} > {socket}"
+msgstr "来自：{node} > {socket}"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Type: {kind}"
+msgstr "类型：{kind}"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Value: {value}"
+msgstr "值：{value}"
+
+#: blendernc/nodes.py
+#, python-brace-format
+msgid "Dict keys: {keys}"
+msgstr "字典键：{keys}"
+
+#: blendernc/nodes.py
+msgid "no surface dimensions found"
+msgstr "未找到表面维度"
+
+#: blendernc/operators.py
+#, python-brace-format
+msgid "Node {node!r} not found in {tree!r}."
+msgstr "在 {tree!r} 中未找到节点 {node!r}。"
+
+#: blendernc/operators.py
+#, python-brace-format
+msgid "Could not open {path}."
+msgstr "无法打开 {path}。"
+
+#: blendernc/operators.py
+#, python-brace-format
+msgid "Texture node {node!r} not found in {tree!r}."
+msgstr "在 {tree!r} 中未找到纹理节点 {node!r}。"
+
+#: blendernc/operators.py
+#, python-brace-format
+msgid "{node}: link a baked Datacube Grid to Object."
+msgstr "{node}：请将已烘焙的数据立方体栅格关联到物体。"
+
+#: blendernc/operators.py
+#, python-brace-format
+msgid "{node}: {reason}"
+msgstr "{node}：{reason}"
+
+#: blendernc/panels.py
+msgid "Import *.nc, *.zarr, and *.grib files."
+msgstr "导入 *.nc、*.zarr 和 *.grib 文件。"
+
+#: blendernc/panels.py
+msgid "Datacube Path"
+msgstr "数据立方体路径"
+
+#: blendernc/panels_draw.py
+msgid "Select coords:"
+msgstr "选择坐标："
+
+#: blendernc/panels_draw.py
+msgid "Select variable:"
+msgstr "选择变量："
+
+#: blendernc/panels_draw.py
+msgid "Resolution and Grid:"
+msgstr "分辨率与栅格："
+
+#: blendernc/panels_draw.py
+msgid "Suggest step"
+msgstr "建议步长"
+
+#: blendernc/panels_draw.py
+#, python-brace-format
+msgid "Step {step}"
+msgstr "步长 {step}"
+
+#: blendernc/shader_nodes.py
+#, python-brace-format
+msgid "Colormap node {node!r} not found."
+msgstr "未找到色图节点 {node!r}。"
+
+#: blendernc/shader_nodes.py
+msgctxt "Operator"
+msgid "Colormap"
+msgstr "色图"
+
+#: blendernc/ui.py
+#, python-brace-format
+msgid "No file matches {path!r}."
+msgstr "没有与 {path!r} 匹配的文件。"
+
+#: blendernc/utils.py
+#, python-brace-format
+msgid "Could not open {path}: {error}"
+msgstr "无法打开 {path}：{error}"
+
+#: blendernc/utils.py
+msgid "Select variable"
+msgstr "选择变量"
+
+#: blendernc/utils.py
+msgid "No variable"
+msgstr "无变量"
+
+#: blendernc/utils.py
+msgid "Select coordinate"
+msgstr "选择坐标"
+
+#: blendernc/utils.py
+msgid "No Coordinate"
+msgstr "无坐标"
+
+#: blendernc/utils.py
+#, python-brace-format
+msgid "{name} is not a mesh."
+msgstr "{name} 不是网格。"
+
+#: blendernc/utils.py
+msgid "Link a baked Datacube Grid."
+msgstr "请关联已烘焙的数据立方体栅格。"
+
+#: blendernc/utils.py
+#: blendernc/volume_utils.py
+#, python-brace-format
+msgid "{variable} is not in the datacube."
+msgstr "{variable} 不在数据立方体中。"
+
+#: blendernc/utils.py
+#, python-brace-format
+msgid "{name} is not a mesh ({type}); choose another grid name."
+msgstr "{name} 不是网格（{type}）；请选择其他栅格名称。"
+
+#: blendernc/volume_utils.py
+msgid ""
+"Unsaved .blend file: the VDB files are temporary\n"
+"and deleted on quit. Save the file and bake again."
+msgstr ""
+".blend 文件尚未保存：VDB 文件是临时文件，\n"
+"退出时会被删除。请保存文件后重新烘焙。"
+
+#: blendernc/volume_utils.py
+msgid "Auto"
+msgstr "自动"
+
+#: blendernc/volume_utils.py
+msgid "Animate the time dimension of a 4D field only"
+msgstr "仅对四维场的时间维度做动画"
+
+#: blendernc/volume_utils.py
+msgid "None (static)"
+msgstr "无（静态）"
+
+#: blendernc/volume_utils.py
+msgid "Build one static volume"
+msgstr "构建一个静态体积"
+
+#: blendernc/volume_utils.py
+#, python-brace-format
+msgid "Animate along {dim}"
+msgstr "沿 {dim} 做动画"
+
+#: blendernc/volume_utils.py
+#, python-brace-format
+msgid "{name} is not a volume ({type})."
+msgstr "{name} 不是体积（{type}）。"
+
+#: blendernc/volume_utils.py
+msgid "Choose another volume name."
+msgstr "请选择其他体积名称。"
+
+#: blendernc/volume_utils.py
+msgid "No variable is linked."
+msgstr "未关联任何变量。"
+
+#: blendernc/volume_utils.py
+msgid "Link a Datacube Variable output."
+msgstr "请关联一个数据立方体变量的输出。"
+
+#: blendernc/volume_utils.py
+msgid "Link another variable."
+msgstr "请关联其他变量。"
+
+#: blendernc/core/dataset.py
+msgid "Start of filename strings do not match."
+msgstr "文件名的开头不匹配。"
+
+#: blendernc/core/dataset.py
+msgid "Filenames do not match"
+msgstr "文件名不匹配"
+
+#: blendernc/core/dataset.py
+msgid "Filenames formats do not match"
+msgstr "文件名格式不匹配"
+
+#: blendernc/core/fields.py
+msgid "Use a Datacube Animate Texture node to animate the extra dimension, or a Datacube Volume node."
+msgstr "请使用数据立方体动画纹理节点为多出的维度做动画，或使用数据立方体体积节点。"
+
+#: blendernc/core/fields.py
+#: blendernc/core/volume.py
+msgid "Use a Datacube Select node to pick a slice first."
+msgstr "请先使用数据立方体选择节点选取一个切片。"
+
+#: blendernc/core/fields.py
+msgid "Bake the grid from the coordinates of this variable."
+msgstr "请根据此变量的坐标烘焙栅格。"
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "Use a Datacube Texture node for a {grid}D field."
+msgstr "{grid}D 场请使用数据立方体纹理节点。"
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "No dimension of {name} ({dims}) matches the mesh's {vertices} vertices."
+msgstr "{name}（{dims}）没有任何维度与网格的 {vertices} 个顶点匹配。"
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "No two dimensions of {name} ({dims}) match the mesh's {vertices} vertices."
+msgstr "{name}（{dims}）没有任何两个维度与网格的 {vertices} 个顶点匹配。"
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "An animation needs a {frames}D field."
+msgstr "动画需要 {frames}D 场。"
+
+#: blendernc/core/fields.py
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "{name} is {ndim}D ({dims})."
+msgstr "{name} 为 {ndim}D（{dims}）。"
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "A texture on this mesh needs a {grid}D field."
+msgstr "此网格上的纹理需要 {grid}D 场。"
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "{name} has {size} values ({dims}), mesh has {vertices} vertices."
+msgstr "{name} 有 {size} 个值（{dims}），网格有 {vertices} 个顶点。"
+
+#: blendernc/core/fields.py
+#, python-brace-format
+msgid "{name} spans ({dims}), the grid spans ({baked})."
+msgstr "{name} 覆盖（{dims}），栅格覆盖（{baked}）。"
+
+#: blendernc/core/grid.py
+msgid "At least two coordinates (X, Y, Z) are required."
+msgstr "至少需要两个坐标（X、Y、Z）。"
+
+#: blendernc/core/grid.py
+msgid "Coordinates must be either all 1D or all 2D."
+msgstr "坐标必须全部为一维或全部为二维。"
+
+#: blendernc/core/grid.py
+msgid "3D coordinates are not yet supported."
+msgstr "尚不支持三维坐标。"
+
+#: blendernc/core/grid.py
+msgid "Expected either two 1D and one 2D coordinate or three 2D coordinates."
+msgstr "需要两个一维坐标和一个二维坐标，或三个二维坐标。"
+
+#: blendernc/core/grid.py
+#, python-brace-format
+msgid "X, Y and Z do not form one 2D grid: {listed}."
+msgstr "X、Y 和 Z 无法构成同一个二维栅格：{listed}。"
+
+#: blendernc/core/points.py
+#, python-brace-format
+msgid "{name} spans ({spans}), the points span ({dim})."
+msgstr "{name} 覆盖（{spans}），这些点覆盖（{dim}）。"
+
+#: blendernc/core/points.py
+msgid "Link coordinates over the points only, or select a slice first."
+msgstr "请只关联基于这些点的坐标，或先选择一个切片。"
+
+#: blendernc/core/points.py
+#, python-brace-format
+msgid "Points along {dim} need an X and a Y coordinate."
+msgstr "沿 {dim} 的点需要一个 X 坐标和一个 Y 坐标。"
+
+#: blendernc/core/points.py
+msgid "Link the longitude to X and the latitude to Y."
+msgstr "请将经度关联到 X，将纬度关联到 Y。"
+
+#: blendernc/core/points.py
+#, python-brace-format
+msgid "{count} points cannot be triangulated: too few, or in one line."
+msgstr "{count} 个点无法三角化：点太少，或位于一条直线上。"
+
+#: blendernc/core/points.py
+msgid "Link coordinates that spread the points over a surface."
+msgstr "请关联能将点分布在一个面上的坐标。"
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "{name} has no dimension {choice!r} ({dims})."
+msgstr "{name} 没有维度 {choice!r}（{dims}）。"
+
+#: blendernc/core/volume.py
+msgid "Pick another dimension in Animate along."
+msgstr "请在“动画维度”中选择其他维度。"
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "{dim} holds scattered points; a volume needs a regular grid."
+msgstr "{dim} 是散点；体积需要规则栅格。"
+
+#: blendernc/core/volume.py
+msgid "Use a Datacube Grid and a Datacube Texture node."
+msgstr "请使用数据立方体栅格节点和数据立方体纹理节点。"
+
+#: blendernc/core/volume.py
+msgid "A volume needs a 3D field; use Datacube Texture."
+msgstr "体积需要三维场；请使用数据立方体纹理。"
+
+#: blendernc/core/volume.py
+msgid "Pick a dimension in Animate along, or select a level first."
+msgstr "请在“动画维度”中选择一个维度，或先选择一个层。"
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "{name} is unevenly spaced:"
+msgstr "{name} 间距不均匀："
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "resampled onto {count} even steps."
+msgstr "已重采样为 {count} 个等间距步长。"
+
+#: blendernc/core/volume.py
+msgid "one voxel per level."
+msgstr "每层一个体素。"
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "resampled onto {count} even steps of {step:.3g}."
+msgstr "已重采样为 {count} 个间距为 {step:.3g} 的等间距步长。"
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "{x}/{y} are curvilinear:"
+msgstr "{x}/{y} 为曲线坐标："
+
+#: blendernc/core/volume.py
+#, python-brace-format
+msgid "resampled onto a regular {nx} x {ny} grid."
+msgstr "已重采样为 {nx} x {ny} 的规则栅格。"

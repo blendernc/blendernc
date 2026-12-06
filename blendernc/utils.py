@@ -18,6 +18,7 @@ from .core.slicing import (
     merge_selector,
     recorded_selector,
 )
+from .i18n import N_, UserError, UserMessage, iface_
 from .messages import report_error
 from .node_utils import get_all_nodes_by_idname
 
@@ -115,7 +116,9 @@ def _open_cached(datastruct, path, key):
     try:
         dataset = load_dataset(path)
     except (OSError, ValueError, RuntimeError, ImportError) as exc:
-        report_error(None, f"Could not open {path}: {exc}")
+        report_error(
+            None, UserMessage("Could not open {path}: {error}", path=path, error=exc)
+        )
         return None
     datastruct.dict[key] = dataset
     return dataset
@@ -145,16 +148,21 @@ def get_dataset(datastruct):
 
 
 def _placeholder_item(text, icon):
-    """Return a single-entry enum list whose identifier is ``NO_SELECTION``."""
-    return [(NO_SELECTION, text, "Empty", icon, 0)]
+    """Return a single-entry enum list whose identifier is ``NO_SELECTION``.
+
+    The enums listing dataset names have ``DATA_CONTEXT``, so Blender does
+    not translate their items: ``text`` is translated here.
+    """
+    name = iface_(text) if text else text
+    return [(NO_SELECTION, name, name, icon, 0)]
 
 
-def select_item(text="Select variable"):
+def select_item(text=N_("Select variable")):
     """Return the placeholder enum item shown before a selection is made."""
     return _placeholder_item(text, "NODE_SEL")
 
 
-def empty_item(text="No variable"):
+def empty_item(text=N_("No variable")):
     """Return the enum item shown when nothing can be selected."""
     return _placeholder_item(text, "CANCEL")
 
@@ -208,7 +216,7 @@ def get_dims(datacubedata):
     list of tuple
         A header item, a separator (``None``) and one item per coordinate.
     """
-    return _with_header(coordinate_items(datacubedata), "Select coordinate")
+    return _with_header(coordinate_items(datacubedata), N_("Select coordinate"))
 
 
 def get_var(datacubedata):
@@ -230,7 +238,7 @@ def get_var(datacubedata):
     variables = variable_names(datacubedata)
     descriptions = [datacubedata[var].attrs.get("long_name", var) for var in variables]
     items = build_enum_prop_list(variables, "DISK_DRIVE", descriptions)
-    return _with_header(items, "Select variable")
+    return _with_header(items, N_("Select variable"))
 
 
 # Blender only borrows the strings an EnumProperty ``items`` callback
@@ -277,7 +285,7 @@ def get_possible_variables(node, context):
     list of tuple
         Enum items, or a single empty item when no dataset is loaded.
     """
-    return _enum_items(node, get_var, "No variable")
+    return _enum_items(node, get_var, N_("No variable"))
 
 
 @keep_enum_items
@@ -296,7 +304,7 @@ def get_possible_coordinates(node, context):
     list of tuple
         Enum items, or a single empty item when no dataset is loaded.
     """
-    return _enum_items(node, get_dims, "No Coordinate")
+    return _enum_items(node, get_dims, N_("No Coordinate"))
 
 
 # --------------------------------------------------------------------------
@@ -493,6 +501,18 @@ def delete_point_attribute(mesh, name):
     return False
 
 
+def _not_a_mesh(obj):
+    """The message for a texture node linked to an object that is no mesh."""
+    return UserMessage(
+        "{name} is not a mesh.", "Link a baked Datacube Grid.", name=obj.name
+    )
+
+
+def _not_in_datacube(variable):
+    """The message for a variable the node's dataset does not hold."""
+    return UserMessage("{variable} is not in the datacube.", variable=variable)
+
+
 def texture_field(datastruct, obj, variable):
     """Return the field to write onto ``obj``, or why there is none.
 
@@ -514,10 +534,10 @@ def texture_field(datastruct, obj, variable):
         non-mesh object or an unknown variable.
     """
     if obj.type != "MESH":
-        return None, f"{obj.name} is not a mesh.\nLink a baked Datacube Grid."
+        return None, _not_a_mesh(obj)
     dataset = get_dataset(datastruct)
     if dataset is None or variable not in dataset:
-        return None, f"{variable} is not in the datacube."
+        return None, _not_in_datacube(variable)
     data = get_data_from_datastruct(datastruct, variable, fill=False)
     error = texture_field_error(data, obj.data)
     return (None, error) if error else (data, "")
@@ -543,10 +563,10 @@ def animated_field(datastruct, obj, variable):
         the dimension spread over frames; otherwise ``(None, None, message)``.
     """
     if obj.type != "MESH":
-        return None, None, f"{obj.name} is not a mesh.\nLink a baked Datacube Grid."
+        return None, None, _not_a_mesh(obj)
     dataset = get_dataset(datastruct)
     if dataset is None or variable not in dataset:
-        return None, None, f"{variable} is not in the datacube."
+        return None, None, _not_in_datacube(variable)
     data = get_data_from_datastruct(datastruct, variable, fill=False)
     dim, error = animated_field_error(data, obj.data)
     return (None, None, error) if error else (data, dim, "")
@@ -644,9 +664,10 @@ def look_up_object_and_mesh(object_name):
     """
     obj = bpy.data.objects.get(object_name)
     if obj is not None and obj.type != "MESH":
-        raise ValueError(
-            f"{object_name} is not a mesh ({obj.type.lower()}); "
-            "choose another grid name."
+        raise UserError(
+            "{name} is not a mesh ({type}); choose another grid name.",
+            name=object_name,
+            type=obj.type.lower(),
         )
     if obj is None:
         mesh = bpy.data.meshes.get(object_name)
