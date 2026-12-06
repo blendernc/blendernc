@@ -25,7 +25,6 @@ from blendernc.core.fields import (
     texture_field_error,
 )
 from blendernc.core.grid import (
-    find_coord_matches,
     get_surface_dims,
     grid_dims,
     is_surface_name,
@@ -339,11 +338,6 @@ def test_scattered_mesh_takes_z_over_the_points_only(cells):
         scattered_mesh(linked(cells, X="lon", Y="lat", Z="thetao"), "ncells")
     with pytest.raises(ValueError, match="need an X and a Y"):
         scattered_mesh(linked(cells, X="lon", Z="lat"), "ncells")
-
-
-def test_find_coord_matches():
-    assert find_coord_matches(12, {"time": 5, "y": 3, "x": 4}) == [("y", "x")]
-    assert find_coord_matches(7, {"y": 3, "x": 4}) == []
 
 
 # -- fields -------------------------------------------------------------------

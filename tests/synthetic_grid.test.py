@@ -40,7 +40,7 @@ from blendernc.core.grid import get_surface_dims
 from blendernc.core.points import DEFAULT_MAX_EDGE
 from blendernc.core.slicing import MAX_VERTEX_SAMPLES
 from blendernc.decorators import flush_pending_unlinks
-from blendernc.handlers import bNC_update_attributes
+from blendernc.handlers import bnc_update_attributes
 from blendernc.node_utils import create_blenderncnodetree
 from blendernc.utils import get_dataset
 
@@ -361,7 +361,7 @@ class TestSyntheticGrids(unittest.TestCase):
         """After a frame change the point attribute holds ``expected``."""
         scene = bpy.context.scene
         scene.frame_set(frame)
-        bNC_update_attributes(scene)  # same handler; surfaces exceptions
+        bnc_update_attributes(scene)  # same handler; surfaces exceptions
         self.assertIn(VARIABLE, obj.data.attributes)
         values = point_attribute(obj, VARIABLE)
         np.testing.assert_allclose(
@@ -666,8 +666,8 @@ class TestSyntheticGrids(unittest.TestCase):
             copies = [
                 f
                 for f in handler_list
-                if getattr(f, "__module__", None) == bNC_update_attributes.__module__
-                and getattr(f, "__name__", None) == bNC_update_attributes.__name__
+                if getattr(f, "__module__", None) == bnc_update_attributes.__module__
+                and getattr(f, "__name__", None) == bnc_update_attributes.__name__
             ]
             self.assertEqual(len(copies), 1)
 
@@ -718,7 +718,7 @@ class TestSyntheticGrids(unittest.TestCase):
             n for n in self.tree.nodes if n.bl_idname == "BlenderNCNodeCoords"
         )
         before = list(utils.get_possible_coordinates(coords, bpy.context))
-        ui.get_possible_coordinates_UI(None, bpy.context)
+        ui.get_possible_coordinates_ui(None, bpy.context)
         self.assertEqual(utils.get_possible_coordinates(coords, bpy.context), before)
 
     def build_resolution_texture_tree(self):
@@ -936,7 +936,7 @@ class TestSyntheticGrids(unittest.TestCase):
             with count_texture_writes() as writes:
                 for frame in (NT - 1, NT, NT + 3):  # the last two hold NT - 1
                     scene.frame_set(frame)
-                    bNC_update_attributes(scene)  # as render_pre does next
+                    bnc_update_attributes(scene)  # as render_pre does next
                 self.animate_node.update()  # locked: the range stays too
             self.assertEqual(writes.call_count, 1)
             last = dataset[var_name].isel({time_axis(dataset): NT - 1})
@@ -962,7 +962,7 @@ class TestSyntheticGrids(unittest.TestCase):
             obj, dataset, var_name = self.build_pipeline("xyt", animate=True)
             steps = dataset[var_name].transpose(time_axis(dataset), ...).values
             scene.frame_set(NT - 1)
-            bNC_update_attributes(scene)
+            bnc_update_attributes(scene)
             self.assertAlmostEqual(obj.data[low], float(steps[0].min()), places=5)
             with count_texture_writes() as writes:
                 self.animate_node.update()
@@ -981,7 +981,7 @@ class TestSyntheticGrids(unittest.TestCase):
         self.tree.links.remove(socket.links[0])
         self.assertNotIn(var_name, obj.data.attributes)
         self.assertEqual(self.animate_node.written, "")
-        bNC_update_attributes(bpy.context.scene)  # nothing to write any more
+        bnc_update_attributes(bpy.context.scene)  # nothing to write any more
         self.assertNotIn(var_name, obj.data.attributes)
 
     def test_apply_material_from_animate_texture_node(self):
@@ -1138,7 +1138,7 @@ class TestSyntheticGrids(unittest.TestCase):
         try:
             for frame in (0, NT - 1):
                 scene.frame_set(frame)
-                bNC_update_attributes(scene)
+                bnc_update_attributes(scene)
                 np.testing.assert_allclose(
                     point_attribute(obj, VARIABLE),
                     field.isel(time=frame).values,

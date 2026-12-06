@@ -13,8 +13,6 @@ from .core.fields import (
 )
 from .core.slicing import (
     SLICING_ANY_VARIABLE,
-    SLICING_FIELD_SEP,
-    SLICING_RECORD_SEP,
     build_indexers,
     encode_slicing_record,
     merge_selector,
@@ -58,10 +56,10 @@ def release_dataset(datastruct, key, ignore=None):
 
     Parameters
     ----------
-    datastruct : BNC_data
+    datastruct : BNCData
         Any data item; only its shared ``dict`` cache is used.
     key : str
-        Cache key, as stored in ``BNC_data.filename``.
+        Cache key, as stored in ``BNCData.filename``.
     ignore : bpy.types.Node, optional
         Import node to leave out of the search, typically the one being
         deleted.
@@ -75,7 +73,7 @@ def release_dataset(datastruct, key, ignore=None):
 
 
 def store_dataset(datastruct, path):
-    """Load ``path`` and register it on a ``BNC_data`` item.
+    """Load ``path`` and register it on a ``BNCData`` item.
 
     The cache is keyed by :func:`dataset_key`, so an already open dataset is
     shared instead of opened twice, and the dataset the item held before is
@@ -85,7 +83,7 @@ def store_dataset(datastruct, path):
 
     Parameters
     ----------
-    datastruct : BNC_data
+    datastruct : BNCData
         Data item that will reference the dataset.
     path : str
         File path or glob pattern accepted by :func:`load_dataset`.
@@ -124,11 +122,11 @@ def _open_cached(datastruct, path, key):
 
 
 def get_dataset(datastruct):
-    """Return the dataset cached for a ``BNC_data`` item, or ``None``.
+    """Return the dataset cached for a ``BNCData`` item, or ``None``.
 
     Parameters
     ----------
-    datastruct : BNC_data
+    datastruct : BNCData
         Data item to read.
 
     Returns
@@ -327,7 +325,7 @@ def record_selector(datastruct, dataset, key, selector, var_name=SLICING_ANY_VAR
 
     Parameters
     ----------
-    datastruct : BNC_data
+    datastruct : BNCData
         Data item whose ``slicing`` grows.
     dataset : xarray.Dataset or None
         Dataset resolving coordinate names to dimensions; without it only
@@ -343,79 +341,6 @@ def record_selector(datastruct, dataset, key, selector, var_name=SLICING_ANY_VAR
     datastruct.slicing += encode_slicing_record(
         SLICING_ANY_VARIABLE, key, merge_selector(previous, selector)
     )
-
-
-def clamp_index_range(size, first, last):
-    """Return ``(first, last)`` clamped to ``0 .. size - 1`` and in order."""
-    first, last = sorted((min(first, size - 1), min(last, size - 1)))
-    return max(first, 0), max(last, 0)
-
-
-def value_index_range(values, low, high):
-    """First and last position of the ``values`` within ``[low, high]``.
-
-    Node properties hold single-precision floats, so the bounds are widened
-    by a relative tolerance that absorbs their rounding.
-
-    Parameters
-    ----------
-    values : numpy.ndarray
-        1-D numeric coordinate values, normally monotonic.
-    low, high : float
-        Bounds, in either order.
-
-    Returns
-    -------
-    tuple of int or None
-        ``(first, last)``, or ``None`` when no value is in range.
-    """
-    values = np.asarray(values, dtype=np.float64)
-    low, high = sorted((low, high))
-    tolerance = 1e-6 * max(abs(low), abs(high))
-    inside = np.flatnonzero((values >= low - tolerance) & (values <= high + tolerance))
-    if inside.size == 0:
-        return None
-    return int(inside[0]), int(inside[-1])
-
-
-def format_coord_value(value):
-    """Short text for one coordinate value: dates to the second, numbers to 6 digits."""
-    if np.issubdtype(np.asarray(value).dtype, np.datetime64):
-        return str(np.datetime64(value, "s"))
-    if np.issubdtype(np.asarray(value).dtype, np.number):
-        return f"{float(value):.6g}"
-    return str(value)
-
-
-def _decode_selector(spec):
-    """Turn ``"i"`` into ``int`` and ``"start:stop:step"`` into ``slice``."""
-    if ":" not in spec:
-        return int(spec)
-    parts = [int(p) if p else None for p in spec.split(":")]
-    parts += [None] * (3 - len(parts))
-    return slice(*parts[:3])
-
-
-def parse_slicing(slicing, var_name):
-    """Collect the selectors in ``slicing`` that apply to ``var_name``.
-
-    Later records override earlier ones for the same coordinate.
-
-    Returns
-    -------
-    dict
-        Mapping of dimension or coordinate name to ``int`` or ``slice``.
-    """
-    indexers = {}
-    for record in filter(None, slicing.split(SLICING_RECORD_SEP)):
-        fields = record.split(SLICING_FIELD_SEP)
-        if len(fields) != 3:
-            logger.warning(f"Ignoring malformed slicing record {record!r}")
-            continue
-        target, coord, spec = fields
-        if target in (var_name, SLICING_ANY_VARIABLE):
-            indexers[coord] = _decode_selector(spec)
-    return indexers
 
 
 def get_data_from_datastruct(datastruct, var_name, fill=True):
@@ -434,11 +359,6 @@ def get_data_from_datastruct(datastruct, var_name, fill=True):
     indexers = build_indexers(dataset, data, datastruct.slicing, var_name)
     data = data.isel(indexers)
     return data.fillna(0) if fill else data
-
-
-# --------------------------------------------------------------------------
-# Surface dimensions
-# --------------------------------------------------------------------------
 
 
 # --------------------------------------------------------------------------
@@ -578,7 +498,7 @@ def texture_field(datastruct, obj, variable):
 
     Parameters
     ----------
-    datastruct : BNC_data
+    datastruct : BNCData
         Data item of the texture node.
     obj : bpy.types.Object
         Object linked to the node.
@@ -608,7 +528,7 @@ def animated_field(datastruct, obj, variable):
 
     Parameters
     ----------
-    datastruct : BNC_data
+    datastruct : BNCData
         Data item of the animate texture node.
     obj : bpy.types.Object
         Object linked to the node.

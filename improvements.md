@@ -65,7 +65,7 @@ refer to the working tree after the 2026-12-06 performance work (see
 - **Caches outlive the file.** No `load_pre` or `load_post` handler is
   registered (`blendernc.py:97-103`), and Blender does not call a node's
   `free` when another file is loaded. Checked: after `wm.read_homefile`,
-  `BNC_data.dict` still held the previous file's dataset, so its files
+  `BNCData.dict` still held the previous file's dataset, so its files
   stay open until Blender quits. `_PLACEMENTS` (`volume_utils.py:166`)
   and `_ENUM_ITEMS` (`utils.py:241`) are keyed by `as_pointer()`, which
   changes when a file is loaded and can change on undo, and their old
@@ -94,9 +94,9 @@ refer to the working tree after the 2026-12-06 performance work (see
   compat="override", join="override"` also skips comparing the
   coordinates of every file: 60 small files opened in 351 ms against
   418 ms with the defaults, and in 290 ms with `parallel=True` added.
-- **Shared mutable cache on a class attribute.** `BNC_data.dict`
+- **Shared mutable cache on a class attribute.** `BNCData.dict`
   (`properties.py:25`) is one `defaultdict` for every node in every file;
-  `initialize_BNC_datastructs` (`decorators.py:290`) assigns `item.dict`
+  `initialize_bnc_datastructs` (`decorators.py:290`) assigns `item.dict`
   on a transient `PropertyGroup` wrapper (`decorators.py:300`), so the
   per-item assignment has no lasting effect. A small cache module (`get`,
   `put`, `drop`, keyed by the full path, with reference counts) would make
@@ -158,18 +158,15 @@ refer to the working tree after the 2026-12-06 performance work (see
 
 ## 4. Dead code and cleanup
 
-- **Copies of `core.slicing` helpers are left in `utils.py`.**
-  `clamp_index_range`, `value_index_range`, `format_coord_value`,
-  `_decode_selector` and `parse_slicing` (`utils.py:348-418`) repeat
-  `core/slicing.py:111-181`. Every caller imports the `core` versions, so
-  the copies can go, with the `SLICING_FIELD_SEP` and
-  `SLICING_RECORD_SEP` imports only they use, and the empty "Surface
-  dimensions" banner (`utils.py:439-442`) left by the move.
-- `core.grid.find_coord_matches` (`core/grid.py:438`) is only called by
-  its unit test.
-- Public names kept on purpose: `get_2D_coords`, `bNC_update_attributes`
-  (registered handler) and `BNC_datastructs` (stored in .blend files).
-  Rename them only with a migration.
+- **`BNC_datastructs` breaks the snake_case convention but is stored.**
+  It is a node property, so .blend files keep its data under that name.
+  Renamed, the property of a saved node comes back empty, and every
+  `BNC_datastructs[0]` (in `update`, the draw code and the handlers)
+  raises `IndexError`. The old data stays in the file, readable with
+  `node.bl_system_properties_get()["BNC_datastructs"]` (Blender 5:
+  `node[...]` no longer reaches add-on properties), so a `load_post`
+  handler could copy it across. Checked headless on 2026-12-06 with a
+  stand-in node; renaming the item class (now `BNCData`) kept the data.
 
 ## 5. Blender API usage
 
@@ -201,9 +198,9 @@ refer to the working tree after the 2026-12-06 performance work (see
 - `tests/build-test.sh:25-27, 59` still runs a `test_nolib` pass that
   matches no files; drop it or add the tests it was meant to run.
 - `tests/unit/test_core.py` runs `blendernc.core` under `pytest`
-  without Blender (45 test functions, five of them parametrized), also in
+  without Blender (48 test functions, five of them parametrized), also in
   CI (the `unit` job of `.github/workflows/test.yml`).
-  `get_2D_coords`, `stack_2D_coords`, `extract_dimensions_of_grid`,
+  `get_2d_coords`, `stack_2d_coords`, `extract_dimensions_of_grid`,
   `merge_slicings`, `vertical_placement`, `curvilinear_placement` and
   `frame_values` still have no direct unit tests; the Blender tests cover
   them through the nodes.
@@ -684,3 +681,22 @@ Resolved on 2026-12-06:
   dask: without it `test_finite_range_skips_infinities` fails on
   `.chunk()` (`test_core.py:596`). In a clean Python 3.13 venv installed
   the same way, the 61 tests pass in 20 s.
+- **Section 4 dead code.** The copies of `clamp_index_range`,
+  `value_index_range`, `format_coord_value`, `_decode_selector` and
+  `parse_slicing` left in `utils.py` are gone, with the
+  `SLICING_FIELD_SEP` and `SLICING_RECORD_SEP` imports only they used and
+  the empty "Surface dimensions" banner; every caller already imported
+  them from `core.slicing`. `core.grid.find_coord_matches`, called only by
+  its unit test, is gone with that test and the `combinations` and `prod`
+  imports.
+- **Names follow the convention.** Every function name is now
+  snake_case: `get_2d_coords` and `stack_2d_coords` (were `get_2D_...`
+  and `stack_2D_...`), the handlers `bnc_update_attributes`,
+  `bnc_update_volumes` and `bnc_apply_animated_steps` (were `bNC_...`),
+  `initialize_bnc_datastructs` (was `initialize_BNC_...`), and the five
+  panel callbacks in `ui.py`, whose `_UI` suffix is now `_ui`. The data
+  item class `BNC_data` is now `BNCData`. None of them is stored in .blend
+  files: handlers are registered at each start, and a node's data items
+  are stored under the `BNC_datastructs` property, which keeps its name
+  (see section 4). A file saved before the rename opens with its data
+  items intact. Earlier entries keep the old names.

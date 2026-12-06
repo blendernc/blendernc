@@ -7,9 +7,9 @@ from .core.dataset import get_datacube_path
 from .core.fields import GRID_DIMS_PROPERTY
 from .core.grid import (
     extract_dimensions_of_grid,
-    get_2D_coords,
+    get_2d_coords,
     grid_dims,
-    stack_2D_coords,
+    stack_2d_coords,
 )
 from .core.points import scattered_mesh
 from .decorators import is_linked
@@ -192,9 +192,9 @@ def _bake_mesh_grid(context, grid_node, grid_coords):
     """
     # Work out the vertex layout before touching Blender data, so a
     # dataset that cannot form a grid is reported without side effects.
-    grid_coords = get_2D_coords(grid_coords)
+    grid_coords = get_2d_coords(grid_coords)
     vertices_x, vertices_y = extract_dimensions_of_grid(grid_coords)
-    flattened_coords = stack_2D_coords(grid_coords)
+    flattened_coords = stack_2d_coords(grid_coords)
 
     obj, mesh = look_up_object_and_mesh(grid_node.grid_obj_name)
 

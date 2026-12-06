@@ -8,7 +8,7 @@ from .volume_utils import FRAMES_LIVE, write_live_frame
 
 
 @persistent
-def bNC_update_attributes(scene):
+def bnc_update_attributes(scene):
     """Write the current frame of each animated variable onto its mesh.
 
     Registered as a ``frame_change_pre`` and ``render_pre`` handler. Every
@@ -27,7 +27,7 @@ def bNC_update_attributes(scene):
 
 
 @persistent
-def bNC_update_volumes(scene):
+def bnc_update_volumes(scene):
     """Show the current frame on every volume baked in "Current frame" mode.
 
     Registered as a ``frame_change_pre`` and ``render_pre`` handler. Volumes
@@ -91,7 +91,7 @@ def _apply_node_tree_animation(scene):
 
 
 @persistent
-def bNC_apply_animated_steps(scene, depsgraph=None):
+def bnc_apply_animated_steps(scene, depsgraph=None):
     """Apply keyframed values as if the user had typed them.
 
     Registered as a ``frame_change_post`` handler. Keyframes on BlenderNC
@@ -108,4 +108,4 @@ def bNC_apply_animated_steps(scene, depsgraph=None):
         Passed by Blender; unused.
     """
     if _apply_node_tree_animation(scene):
-        bNC_update_attributes(scene)
+        bnc_update_attributes(scene)
