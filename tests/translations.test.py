@@ -4,15 +4,13 @@ The catalogs load under Blender's locale codes and translate labels,
 operator buttons and messages; a message is logged in English and shown
 translated; dataset names in the drop-downs are never translated; and the
 3D view panel still finds its nodes when Blender translates new node names
-("Translate New Data"). The translation template must hold every string of
-the code (``update_translations.py --check``).
+("Translate New Data").
 
 The language is switched with preference saving off and restored after
 each test, so the user's preferences are left alone.
 """
 
 import contextlib
-import os
 import shutil
 import sys
 import tempfile
@@ -34,9 +32,6 @@ from blendernc.node_utils import (
     UI_TEXTURE_NODE,
     UI_VARIABLE_NODE,
 )
-
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, ROOT)  # update_translations.py
 
 LOCALES = {"es", "fr_FR", "de_DE", "pt_BR", "ja_JP", "zh_HANS"}
 NX, NY = 6, 4
@@ -187,12 +182,6 @@ class TestTranslations(unittest.TestCase):
             obj = bpy.data.objects["Grid"]
             self.assertEqual(len(obj.data.vertices), NX * NY)
             self.assertIn(VARIABLE, obj.data.attributes)
-
-    def test_template_is_up_to_date(self):
-        """blendernc.pot holds exactly the strings of the code."""
-        import update_translations
-
-        self.assertEqual(update_translations.main(["--check"]), 0)
 
 
 suite = unittest.defaultTestLoader.loadTestsFromTestCase(TestTranslations)

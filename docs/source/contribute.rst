@@ -242,8 +242,9 @@ BlenderNC (Blender's Spanish for "Index" is "Identificador", a slice index
 is an "Índice"), give the property ``translation_context=BNC_CONTEXT``, or
 pass ``text_ctxt=BNC_CONTEXT`` to the layout call, and run the tool again.
 
-The test suite runs ``update_translations.py --check``, which fails when the
-template is missing strings of the code.
+The catalogs are updated gradually, not with every change, and no test
+checks them against the code: a string missing from a catalog is shown in
+English until it is added and translated.
 
 Write translatable code
 -----------------------
