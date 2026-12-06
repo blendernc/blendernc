@@ -10,14 +10,14 @@
 ##############################################################################
 ##############################################################################
 
-__version__ = "0.14.0"
+__version__ = "0.15.0"
 
 bl_info = {
     "name": "BlenderNC",
     "author": "Oriol Tintó Prims & Josué Martínez-Moreno",
     "description": "Blender Add-On to visualize geo-scientific data",
     "blender": (5, 2, 0),
-    "version": (0, 14, 0),
+    "version": (0, 15, 0),
     "location": "View3D",
     "warning": "Early version",
     "category": "Science",

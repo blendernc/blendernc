@@ -2,6 +2,33 @@
 
 <!--next-version-placeholder-->
 
+## v0.15.0 (2026-12-06)
+
+### Chores
+
+- Clean up improvements.md, it is already in the history of the repository
+  ([`8b91d8b`](https://github.com/blendernc/blendernc/commit/8b91d8b7b78550e83049abfdfd5fb73016098be3))
+
+- Rename functions to follow snake_case convention and remove repeated code
+  ([`f76a90e`](https://github.com/blendernc/blendernc/commit/f76a90ec5d039f93331fda7b613cc9527d3c92bd))
+
+### Continuous Integration
+
+- Switch to commitlint.config.mjs to ignore pre-commit.ci commits, and include core tests in the
+  actions
+  ([`d3aade1`](https://github.com/blendernc/blendernc/commit/d3aade1c3050aa4d00b58fdffe2b1e06f0bb9edc))
+
+### Features
+
+- Add translations to multiple languages
+  ([`cbe2fcc`](https://github.com/blendernc/blendernc/commit/cbe2fccb7b4d14c756423a587ea7099277b85d1c))
+
+### Testing
+
+- Stop checking the translation template against the code
+  ([`ce1d4fe`](https://github.com/blendernc/blendernc/commit/ce1d4fe3d47236485accece0c2c2f5decaa0b002))
+
+
 ## v0.14.0 (2026-12-06)
 
 ### Features
