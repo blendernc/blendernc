@@ -69,6 +69,27 @@ def draw_message(layout, message, icon="ERROR"):
         layout.label(text=line)
 
 
+def _output_value(socket):
+    """The value of an output socket, as the nodes after it read it.
+
+    An object also gives its data and vertex count, so a grid that gets
+    another mesh reads as changed.
+    """
+    value = getattr(socket, "default_value", None)
+    if isinstance(value, bpy.types.Object):
+        data = value.data
+        return (
+            value.name,
+            getattr(data, "name", ""),
+            len(getattr(data, "vertices", ())),
+        )
+    if isinstance(value, bpy.types.ID):
+        return value.name
+    if hasattr(value, "__len__") and not isinstance(value, str):
+        return tuple(value)  # vectors and colours
+    return value
+
+
 class bNCNodeDefault:
     """
     Base class for all BlenderNC nodes. This class provides common
@@ -76,6 +97,10 @@ class bNCNodeDefault:
     """
 
     BNC_datastructs: bpy.props.CollectionProperty(type=BNC_data)
+    pushed_state: bpy.props.StringProperty(
+        description="What the nodes after this one read from it when it last "
+        "updated them (see refresh_downstream)",
+    )
 
     @classmethod
     def poll(cls, node_tree):
@@ -86,16 +111,63 @@ class bNCNodeDefault:
         """
         return node_tree.bl_idname == "BlenderNCNodeTree"
 
+    def output_state(self):
+        """What the nodes after this one read from it, one line per entry.
+
+        A line per output (identifier, name, type and value, see
+        :func:`_output_value`), then one for the data item they copy
+        (filename, datafile, slicing and whether the dataset is loaded). The
+        Debug node shows it, one label per line.
+        """
+        lines = [
+            repr(
+                (
+                    socket.identifier,
+                    socket.name,
+                    socket.bl_idname,
+                    _output_value(socket),
+                )
+            )
+            for socket in self.outputs
+        ]
+        for datastruct in self.BNC_datastructs[:1]:
+            loaded = datastruct.filename in datastruct.dict
+            fields = (datastruct.filename, datastruct.datafile, datastruct.slicing)
+            lines.append(repr((*fields, loaded)))
+        return "\n".join(lines)
+
     def refresh_downstream(self):
         """Run ``update`` on every node linked to an output of this node.
 
-        Downstream nodes copy the data item (filename and slicing) from their
-        inputs when they update, so a change here has to be pushed to them
-        instead of waiting for the next link change.
+        Downstream nodes copy the data item (filename and slicing) and the
+        output values from their inputs when they update, so a change here
+        has to be pushed to them instead of waiting for the next link change.
+
+        Nothing is pushed when they would read what they read at the last
+        push (:meth:`output_state`, stored in ``pushed_state``). Blender
+        updates every node after a link edit, and each one pushed to the nodes
+        after it, so a node was updated once per path reaching it. Kept on
+        the node, the stored state follows undo and file loads with the rest
+        of the tree, and a new node always pushes. A bake that remakes the
+        node's object calls :meth:`forget_pushed_state` first.
         """
+        if not node_updates_enabled():
+            return
+        state = self.output_state()
+        if state == self.pushed_state:
+            return
+        self.pushed_state = state  # first, so nested updates see it
         for socket in self.outputs:
             for link in socket.links:
                 link.to_node.update()
+
+    def forget_pushed_state(self):
+        """Make the next :meth:`refresh_downstream` push, changed or not.
+
+        For a rebake: the nodes after this one may have to write onto the
+        new mesh even when its name and vertex count did not change.
+        """
+        self.pushed_state = ""
 
 
 # Custom node type
@@ -1251,13 +1323,41 @@ def _describe_value(socket):
     return repr(value)
 
 
+def _draw_lines(layout, text):
+    """Draw one label per line of ``text``."""
+    for line in text.split("\n"):
+        layout.label(text=line)
+
+
+def _draw_push_state(layout, node):
+    """Draw the summary ``node`` passes on now and the one it last pushed.
+
+    When the two match, its next refresh updates nothing after it (see
+    :meth:`bNCNodeDefault.refresh_downstream`).
+    """
+    if not hasattr(node, "output_state"):
+        return  # not a BlenderNC node: it pushes nothing
+    summary = node.output_state()
+    if summary == node.pushed_state:
+        layout.label(text="Unchanged since its last push", icon="CHECKMARK")
+    else:
+        layout.label(text="Changed: its next refresh pushes", icon="FILE_REFRESH")
+    layout.label(text=f"Summary of {node.name}:")
+    _draw_lines(layout.box(), summary)
+    layout.label(text=f"Pushed state of {node.name}:")
+    _draw_lines(layout.box(), node.pushed_state or "(empty: the next refresh pushes)")
+
+
 class DebugNode(bNCNodeDefault, bpy.types.Node):
     """Node that displays whatever is connected to it.
 
     It takes a link from an output of any type (datacube, variable name,
     object, ...), shows where the link comes from, the socket type and the
-    value, and the fields of the upstream node's data item. Nodes saved with
-    the older ``"xarray datacube"`` input accept any link as well.
+    value, and the fields of the upstream node's data item. Last come the
+    upstream node's summary of what the nodes after it read
+    (:meth:`bNCNodeDefault.output_state`) and its ``pushed_state``, the
+    summary of its last push, with whether they still match. Nodes saved
+    with the older ``"xarray datacube"`` input accept any link as well.
     """
 
     bl_idname = "BlenderNCNodeDebugNode"
@@ -1272,13 +1372,14 @@ class DebugNode(bNCNodeDefault, bpy.types.Node):
         self.inputs.new("bNCAnySocket", "Input")
 
     def draw_buttons(self, context, layout):
-        """Draw the linked output, then every data item field."""
+        """Draw the linked output, every data item field, then the push state."""
         socket = self.inputs[0] if self.inputs else None
+        from_node = None
         if socket is not None and socket.is_linked:
             link = socket.links[0]
-            from_socket = link.from_socket
+            from_node, from_socket = link.from_node, link.from_socket
             kind = from_socket.bl_label or from_socket.bl_idname
-            layout.label(text=f"From: {link.from_node.name} > {from_socket.name}")
+            layout.label(text=f"From: {from_node.name} > {from_socket.name}")
             layout.label(text=f"Type: {kind}")
             layout.label(text=f"Value: {_describe_value(from_socket)}")
         datastruct = self.BNC_datastructs[0]
@@ -1287,6 +1388,8 @@ class DebugNode(bNCNodeDefault, bpy.types.Node):
         layout.prop(datastruct, "slicing")
         if hasattr(datastruct, "dict"):
             layout.label(text=f"Dict keys: {list(datastruct.dict.keys())}")
+        if from_node is not None:
+            _draw_push_state(layout, from_node)
 
     @is_single_input_linked
     def update(self):

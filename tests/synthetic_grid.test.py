@@ -431,7 +431,7 @@ class TestSyntheticGrids(unittest.TestCase):
         obj, _, var_name = self.build_pipeline("xy", texture=True)
         with count_texture_writes() as writes:
             self.texture_node.update()
-            self.tree.nodes["Datacube Grid"].update()  # updates the texture too
+            self.tree.nodes["Datacube Grid"].update()  # unchanged: pushes nothing
         self.assertEqual(writes.call_count, 0)
 
         obj.data.attributes.remove(obj.data.attributes[var_name])
@@ -439,6 +439,36 @@ class TestSyntheticGrids(unittest.TestCase):
             self.texture_node.update()
         self.assertEqual(writes.call_count, 1, "a deleted attribute is rewritten")
         self.assertIn(var_name, obj.data.attributes)
+
+    def test_rebake_with_same_coords_rewrites_texture(self):
+        """A rebake keeps the object, mesh and vertex count; the texture follows."""
+        obj, _, var_name = self.build_pipeline("xy", texture=True)
+        self.assertIn(var_name, obj.data.attributes)
+        bpy.ops.blendernc.create_grid_from_coords(
+            node_name="Datacube Grid", node_tree=self.tree.name
+        )
+        self.assertIn(var_name, obj.data.attributes)
+
+    def test_link_edit_updates_texture_once(self):
+        """Blender updates every node after a link edit; no node pushes again.
+
+        Each node used to push to the nodes after it, so the texture was
+        updated once per path reaching it.
+        """
+        self.build_pipeline("xy", texture=True)
+        texture_class = type(self.texture_node)
+        original = texture_class.update
+        calls = []
+
+        def update(node):
+            calls.append(node.name)
+            return original(node)
+
+        variable = self.tree.nodes["Datacube Variable"]
+        with mock.patch.object(texture_class, "update", update):
+            debug = self.tree.nodes.new("BlenderNCNodeDebugNode")
+            self.tree.links.new(variable.outputs[0], debug.inputs[0])
+        self.assertEqual(calls, [self.texture_node.name])
 
     def test_xy_texture_removed_when_variable_unlinked(self):
         """Unlinking the Variable input deletes the attribute it wrote."""

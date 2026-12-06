@@ -205,7 +205,8 @@ class TestUIPanel(unittest.TestCase):
                 self.props.variable = variable
             self.assertEqual(writes.call_count, 1, variable)
         with count_texture_writes() as writes:
-            self.node("Datacube Grid").update()  # updates the texture node
+            self.node("Datacube Grid").update()  # unchanged: pushes nothing
+            self.node("Datacube Texture").update()
         self.assertEqual(writes.call_count, 0)
 
     def test_7_keyframed_panel_step_rebakes(self):

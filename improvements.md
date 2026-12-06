@@ -7,7 +7,7 @@ The 2026-12-05 pass removed the items already done (see "Resolved" at the
 end), updated the line numbers, and added section 9 on performance,
 measured headless in Blender 5.2 and on `blendernc.core` alone. It covers
 design, robustness, cleanup, tests, docs and performance. Line numbers
-refer to the working tree after the 2026-12-05 performance work (see
+refer to the working tree after the 2026-12-06 performance work (see
 "Resolved").
 
 
@@ -18,19 +18,19 @@ refer to the working tree after the 2026-12-05 performance work (see
     they go to Blender's temporary folder, and the node only warns (the
     chosen behaviour); nothing moves them when the file is first saved.
   - Curvilinear resampling (`core.volume.curvilinear_placement`,
-    `core/volume.py:623`) is nearest neighbour at the source resolution,
+    `core/volume.py:694`) is nearest neighbour at the source resolution,
     and it treats longitude as a plain number: a grid that crosses the
     dateline (179° to -179°) is resampled over the whole -180 to 180 range.
   - "Lock range" (on by default) keeps the stored range when the
     variable changes, for textures (`utils.write_field_range`) and
-    volumes (`volume_utils.bake_range`) alike, so a new variable is
+    volumes (`volume_utils.locked_range`) alike, so a new variable is
     coloured with the old one's range. The lock could store which
     variable the range belongs to and only hold it for that variable.
   - Releasing "Lock range" recomputes the texture ranges
     (`utils.update_lock_range`, `utils.py:546`) but not the volume
     ranges, which wait for the next bake.
   - A node's VDB sub-folder is named after its tree and itself
-    (`vdb_directory`, `volume_utils.py:200`); renaming either leaves the
+    (`vdb_directory`, `volume_utils.py:222`); renaming either leaves the
     old folder behind.
   - Add more property types, for example temperature, and velocities. In
     the case of velocities, we will need a supplementary node that merges
@@ -66,7 +66,7 @@ refer to the working tree after the 2026-12-05 performance work (see
   registered (`blendernc.py:97-103`), and Blender does not call a node's
   `free` when another file is loaded. Checked: after `wm.read_homefile`,
   `BNC_data.dict` still held the previous file's dataset, so its files
-  stay open until Blender quits. `_PLACEMENTS` (`volume_utils.py:144`)
+  stay open until Blender quits. `_PLACEMENTS` (`volume_utils.py:166`)
   and `_ENUM_ITEMS` (`utils.py:241`) are keyed by `as_pointer()`, which
   changes when a file is loaded and can change on undo, and their old
   entries are never dropped. A curvilinear placement holds two arrays
@@ -76,8 +76,8 @@ refer to the working tree after the 2026-12-05 performance work (see
   survive an undo.
 - **A failed volume bake leaves the object without files.**
   `bake_volume` bumps `bake_token` and `baked_placement`
-  (`volume_utils.py:481-483`) and deletes the node's VDB files
-  (`volume_utils.py:486`) before it writes the new ones. If a write fails
+  (`volume_utils.py:511-513`) and deletes the node's VDB files
+  (`volume_utils.py:516`) before it writes the new ones. If a write fails
   (disk full, no permission), the Volume still points at the deleted files
   and renders empty. The new files have new names, so writing them first,
   pointing the Volume at them, then removing the others with
@@ -131,8 +131,8 @@ refer to the working tree after the 2026-12-05 performance work (see
   not the other raises. Put the location inside each entry.
 - **Grid and Volume nodes run operators from `update`.**
   `DatacubeGrid.update` (through `bake`) and `DatacubeVolume.update` call
-  `bpy.ops` to rebake (`nodes.py:440, 1224`), and so does the grid's Max
-  Edge callback (`_rebake_grid`, `nodes.py:308`). The operator creates
+  `bpy.ops` to rebake (`nodes.py:512, 1296`), and so does the grid's Max
+  Edge callback (`_rebake_grid`, `nodes.py:380`). The operator creates
   objects, applies modifiers and calls `update()` again.
   `decorators.py:160-163` notes that Blender is still walking the tree
   during `update` and moves link edits to a timer for that reason.
@@ -154,7 +154,7 @@ refer to the working tree after the 2026-12-05 performance work (see
   import node and the node's path otherwise (`operators.py:99-102`),
   `build_ui_tree` copies the scene's path to the node (`ui.py:89`), and
   `store_dataset` records it on the data item (`utils.py:98-106`, called
-  from `DatacubeImport.load` and `update`, `nodes.py:139-166`).
+  from `DatacubeImport.load` and `update`, `nodes.py:211-238`).
 
 ## 4. Dead code and cleanup
 
@@ -258,37 +258,6 @@ node behaviour, plain Python for `blendernc.core`. The development setup
 loads the add-on twice, which registers every handler twice; the handler
 counts below are per registration, as a user would see them.
 
-- **The update cascade still runs.** Every node's `update` ends with
-  `refresh_downstream` (`nodes.py:89`), and Blender also runs `update` on
-  every node of the tree after each link edit, so a node is updated once
-  per path that reaches it. Now that the texture nodes skip a write they
-  already made (see "Resolved"), the repeats only look the dataset up and
-  compare a key. Calling `refresh_downstream` only when a node's output
-  or data item changed would remove them, but each node would have to
-  tell what changed.
-- **A volume frame needs several times its size in memory.**
-  `frame_values` and `frame_grids` (`core/volume.py:256-311`) make a
-  float32 copy, an infinity mask, a finiteness mask, a float32 mask, a
-  copy without NaN and possibly a contiguous copy, and
-  `interpolate_levels` (`core/volume.py:509`) adds two gathered copies,
-  the blend and a nearest-level copy. Peak memory was 4.3 times the
-  float32 frame without resampling, and 9.5 times in True depth mode
-  (which doubled the levels here), not counting the array read from the
-  file. For a global 1/12° frame of 4320 x 2041 x 50 (1.8 GB in float32)
-  that is about 7.5 and 17 GB. Replacing missing values in place
-  (`np.copyto` with `where=`), taking the mask from one finiteness test
-  and interpolating the levels in slabs along x would bring it closer to
-  two frames.
-- **An all-frames volume bake reads the variable twice.** Unless "Lock
-  range" holds a stored range, `bake_range` (`volume_utils.py:479`) reads
-  the whole variable for its minimum and maximum, then the frame loop
-  (`volume_utils.py:489`) reads it again. On a 12-frame 400 x 300 x 20
-  file the range took 28 ms against 98 ms for the frames, read from the
-  disk cache; from a cold disk, a network drive or a remote Zarr store the
-  read dominates. In "Bake all frames" mode the range can be taken from
-  each frame as it is written (before the placement, so it covers every
-  value) and stored on the object after the loop. "Current frame" mode
-  writes one frame and still needs the full pass.
 - Measured and not worth doing: building the grid mesh directly with
   numpy, as `build_triangle_mesh` does for points, took 57 ms for a
   1000 x 1000 grid against 29 ms through the two geometry node modifiers
@@ -581,29 +550,30 @@ Resolved on 2026-12-05:
   Picking a variable in the 3D view panel wrote it 8 times on a 1000 x
   1000 grid, once per update reaching the texture node, and an update with
   nothing changed wrote it again. `PointTextureNode` now stores a key of
-  what it wrote (`_write_key`, `nodes.py:847`): object, mesh, vertex
+  what it wrote (`_write_key`, `nodes.py:919`): object, mesh, vertex
   count, variable, dataset, slicing, animation step and the "Lock range"
   setting. A write whose key matches, with the attribute still on the
   mesh at full length (`_holds`), is skipped. A panel click now writes
   once, and picking another variable takes about 12 ms instead of 29 ms
   from a local file; a large or remote variable gains more, since each
-  write read it again. The update cascade itself is unchanged (section 9).
+  write read it again. The update cascade was left for later (resolved on
+  2026-12-06, below).
   Tests: `test_6e_variable_change_writes_texture_once`
   (`ui_panel.test.py`) and `test_texture_update_without_change_skips_write`
   (`synthetic_grid.test.py`).
 - **Animated textures skip the steps they already show.** `write_frame`
-  (`nodes.py:961`) uses the same key, with the step shown
+  (`nodes.py:1033`) uses the same key, with the step shown
   (`core.fields.animation_step`). Stepping through frames 0 to 9 of a
   5-step variable now writes 5 times instead of 10, and rendering three
   frames writes 4 times (3 frames and the restored one) instead of 7, since
   `frame_change_pre` and `render_pre` no longer both write. With "Lock
   range" off, playback keeps the range while a tree update recomputes it
   from the frame shown; a key written by playback carries `VALUES_ONLY`
-  (`nodes.py:927`) so a later update still writes the range. Tests:
+  (`nodes.py:999`) so a later update still writes the range. Tests:
   `test_animate_texture_skips_steps_already_shown` and
   `test_animate_texture_unlocked_range_follows_update_not_playback`.
 - **BlenderNC nodes only go in BlenderNC trees.** `bNCNodeDefault.poll`
-  (`nodes.py:81`) refuses other trees, and every node class now lists the
+  (`nodes.py:106`) refuses other trees, and every node class now lists the
   mixin before `bpy.types.Node`: `bpy.types.Node` has its own `poll`,
   which hid the mixin's when it came first. A script could add BlenderNC
   nodes to a geometry or shader node group before. `get_all_nodes_by_idname`
@@ -612,7 +582,7 @@ Resolved on 2026-12-05:
   `test_other_trees_refuse_blendernc_nodes` (`create_nodes.test.py`).
 - **Curvilinear and scattered-point queries use every core.** The
   `cKDTree.query` calls of `curvilinear_placement`
-  (`core/volume.py:659-660`) and `_local_spacing` (`core/points.py:128`)
+  (`core/volume.py:730-731`) and `_local_spacing` (`core/points.py:128`)
   pass `workers=-1`. On a 10-core Mac, placing a 1000 x 1000 curvilinear
   grid went from 2.47 s to 0.61 s and the spacing of 1 million scattered
   points from 4.10 s to 0.94 s, with identical results. Triangulating those
@@ -633,3 +603,82 @@ Resolved on 2026-12-05:
   `test_remove_links_reads_live_links_only` (`link_nodes.test.py`), which
   checks with `as_pointer` that every link `match` sees is still in the
   tree; the old loop showed it 2 freed links.
+
+Resolved on 2026-12-06:
+
+- **Each node is updated once per change.** Every node's `update` ended
+  with `refresh_downstream`, and Blender also runs `update` on every node
+  of the tree after each link edit, so a node was updated once per path
+  reaching it. `refresh_downstream` (`nodes.py:139`) now pushes only when
+  what the nodes after it read has changed. `output_state`
+  (`nodes.py:114`) gives that as a string, one line per output (name,
+  type and value) and one for the data item (dataset, whether it is
+  loaded, slicing). An object output also gives its data and vertex
+  count. The Debug node shows the linked node's summary and pushed state,
+  and whether they still match (`_draw_push_state`, `nodes.py:1332`). The state of the
+  last push is kept on the node (`pushed_state`), not in a module cache.
+  Undo and file loads then restore it with the rest of the tree, and a
+  new node, or a tree deleted and made again, always pushes. The grid and
+  volume bake operators call `forget_pushed_state` before `update`
+  (`operators.py:293, 354`), since a rebake can keep the object, mesh and
+  vertex count and still needs the texture rewritten. Measured as in
+  section 9, wrapping every node's `update` with a timer that leaves out
+  nested updates (medians of 6):
+
+  | Interaction | Before | After |
+  | --- | --- | --- |
+  | Panel: pick another variable, 1000 x 1000 grid | 7.7 ms, 1.8 ms in repeats | 5.7 ms, none |
+  | Tree: link a Debug node, nothing downstream changes | 6.7 ms, 4.7 ms in repeats | 1.8 ms, 0.04 ms |
+  | Tree: Select index (texture rewrites) | 2.4 ms | 2.6 ms |
+  | Tree: Slice range (texture and volume rebake) | 152 ms | 141 ms |
+
+  A panel pick used to update the texture node 8 times and the grid 5
+  times, and a link edit the texture node 8 times; every node is now
+  updated once (the volume twice when it rebakes, once by the operator).
+  Tests: `test_link_edit_updates_texture_once`, which sees 5 updates
+  without the check, and `test_rebake_with_same_coords_rewrites_texture`,
+  which fails without `forget_pushed_state`, as does
+  `test_scattered_points_max_edge_rebakes` (`synthetic_grid.test.py`);
+  `test_debug_shows_summary_and_pushed_state` (`custom_tree.test.py`).
+
+- **A volume frame needs about half the memory.** Measured with
+  `tracemalloc` on a 400 x 300 x 50 float32 frame. Peak memory went from
+  4.25 to 2.25 frames without resampling, from 4.25 to 3.0 for a
+  curvilinear grid with a reversed vertical axis, and from 9.5 to 4.5 in
+  True depth mode (levels doubled). For the global 1/12° frame of 4320 x
+  2041 x 50 (1.8 GB) that is about 4 GB instead of 7.5 GB, and 8 GB
+  instead of 17 GB. The written grids are bit-identical.
+  - `frame_values` (`core/volume.py:289`) makes one C-order float32 copy
+    and turns infinities into NaN in place.
+  - `frame_grids` (`core/volume.py:327`) takes the mask from one `isnan`
+    and puts the background in the frame in place, instead of
+    `nan_to_num` and a contiguous copy.
+  - `interpolate_levels` (`core/volume.py:557`) fills one C-contiguous
+    array in slabs along x of about `SLAB_BYTES` (64 MB). Its copies now
+    scale with a slab, so a frame smaller than one slab peaks as before.
+  - The curvilinear gather and `np.take` still make one copy each.
+
+  Tests: `test_interpolate_levels_in_slabs_matches_one_pass`.
+- **An all-frames volume bake reads the variable once.** `bake_range` was
+  called once per bake. That one call reduced the whole dask-backed
+  variable, and the frame loop then read it all again. Counting the values
+  read through a lazy 12 x 20 x 300 x 400 array gave 2.00 times the
+  variable, with one chunk per frame or a single chunk. The loop of
+  `bake_volume` (`volume_utils.py:521`) now feeds each frame to a
+  `core.volume.FrameRange` (`core/volume.py:261`) while the frame is in
+  memory. The frame goes in before the placement, so values the
+  resampling leaves out still count. `bake_range` (`volume_utils.py:134`)
+  then writes the range once, after the loop, and the same count gives
+  1.00 times. "Lock range" is unchanged: `locked_range` returns the stored
+  range and nothing is computed. "Current frame" mode writes one frame and
+  still reads the whole variable for the range. The range is now taken in
+  float32, the precision of the VDB files.
+- **`finite_range` skips infinities.** `max(skipna=True)` skips NaN but
+  not infinity, so a single infinite value gave a `(0, 0)` range. It now
+  masks them first (`core/volume.py:360`), as the VDB files do.
+
+  Tests for both: `test_finite_range_skips_infinities`,
+  `test_frame_range_over_all_frames_is_the_variable_range` and
+  `test_frame_range_counts_values_the_placement_leaves_out`
+  (`tests/unit/test_core.py`), and `test_sequence_range_covers_every_frame`
+  and `test_live_range_covers_every_frame` (`tests/volume.test.py`).

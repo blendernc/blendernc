@@ -49,6 +49,7 @@ from .core.fields import RANGE_PROPERTIES
 from .core.volume import (
     ANIMATE_AUTO,
     ANIMATE_NONE,
+    FrameRange,
     clamp_frame,
     finite_range,
     frame_count,
@@ -118,17 +119,38 @@ def get_animate_dims(node, context):
     return items
 
 
-def bake_range(obj, data):
-    """Range written on the volume: the stored one under "Lock range".
+def locked_range(obj):
+    """The range stored on ``obj`` that "Lock range" keeps, or ``None``.
 
-    With the scene's "Lock range" setting on and a range already stored on
-    ``obj``, that range is kept, so the colour scale stays fixed and the
-    whole variable is not read again; otherwise it is computed from
-    ``data``.
+    ``None`` when the scene's "Lock range" setting is off or ``obj`` holds
+    no range yet.
     """
     if range_locked() and all(key in obj for key in RANGE_PROPERTIES):
         low, high = RANGE_PROPERTIES
         return float(obj[low]), float(obj[high])
+    return None
+
+
+def bake_range(locked, data, frames):
+    """Range written on the volume once a bake has written its frames.
+
+    Parameters
+    ----------
+    locked : tuple or None
+        From :func:`locked_range`. A stored range is kept, so the colour
+        scale stays fixed and nothing is read for it.
+    data : xarray.DataArray
+        The variable baked.
+    frames : FrameRange or None
+        Fed every frame the bake wrote, when it wrote them all; their range
+        is the variable's, and the variable is not read a second time.
+        ``None`` when only the current frame was written: the whole
+        variable is then read for its range.
+    """
+    if locked is not None:
+        return locked
+    if frames is not None:
+        return frames.result()
     return finite_range(data)
 
 
@@ -297,9 +319,15 @@ def write_vdb(path, grids, background=BACKGROUND):
     openvdb.write(path, grids=written)
 
 
-def write_volume_frame(path, variable, data, layout, index, placement):
-    """Write frame ``index`` of ``data`` as the variable's value and mask grids."""
-    values, mask = frame_grids(data, layout, index, placement, BACKGROUND)
+def write_volume_frame(
+    path, variable, data, layout, index, placement, value_range=None
+):
+    """Write frame ``index`` of ``data`` as the variable's value and mask grids.
+
+    ``value_range``, a :class:`blendernc.core.volume.FrameRange`, is fed the
+    frame on the way.
+    """
+    values, mask = frame_grids(data, layout, index, placement, BACKGROUND, value_range)
     write_vdb(path, {variable: values, mask_grid_name(variable): mask})
 
 
@@ -447,6 +475,8 @@ def bake_volume(node, scene, keep_placement=False):
     Everything that can fail is checked before files or objects change.
     Every frame is written in sequence mode; in current-frame mode only the
     frame of ``scene`` is, and :func:`write_live_frame` follows playback.
+    The range stored on the object is computed once, after the frames (see
+    :func:`bake_range`).
 
     With ``keep_placement``, a bake on the coordinates of the last one (same
     :func:`placement_key`, same object) only refreshes the values and reuses
@@ -476,7 +506,7 @@ def bake_volume(node, scene, keep_placement=False):
         placement = volume_placement(data, layout, **options)
     frames = frame_count(data, layout)
     obj = look_up_volume_object(node.volume_obj_name)
-    value_range = bake_range(obj, data)
+    locked = locked_range(obj)
 
     node.bake_token += 1  # new file names, so Blender's grid cache misses
     node.baked_placement = key
@@ -486,17 +516,19 @@ def bake_volume(node, scene, keep_placement=False):
     remove_vdb_files(directory)
     live = node.frame_mode == FRAMES_LIVE and frames > 1
     indices = [clamp_frame(scene.frame_current, frames)] if live else range(frames)
+    # Writing every frame reads the whole variable once: its range is taken
+    # from the frames on the way, rather than by reading it again.
+    seen = FrameRange() if locked is None and not live else None
     for index in indices:
-        write_volume_frame(
-            frame_path(directory, stem, index), variable, data, layout, index, placement
-        )
+        path = frame_path(directory, stem, index)
+        write_volume_frame(path, variable, data, layout, index, placement, seen)
 
     point_volume_at(
         obj.data, frame_path(directory, stem, indices[0]), 1 if live else frames
     )
     place_object(obj, node, *placement.transform(node.vertical_scale))
     node.baked_z_origin, node.baked_z_step = placement.origin[2], placement.step[2]
-    write_object_range(obj, value_range)
+    write_object_range(obj, bake_range(locked, data, seen))
     logger.info(
         f"{node.name}: wrote {len(indices)} VDB file(s) of {variable} "
         f"({', '.join(filter(None, layout))}) to {directory}"

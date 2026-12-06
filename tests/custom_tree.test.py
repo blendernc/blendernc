@@ -40,6 +40,32 @@ def remove_tree(name):
         bpy.data.node_groups.remove(tree)
 
 
+class RecordingLayout:
+    """Stands in for ``bpy.types.UILayout``: keeps the label texts drawn.
+
+    Icons are checked against Blender's, as a real layout refuses others.
+    """
+
+    ICONS = set(
+        bpy.types.UILayout.bl_rna.functions["label"]
+        .parameters["icon"]
+        .enum_items.keys()
+    )
+
+    def __init__(self):
+        self.labels = []
+
+    def label(self, text="", icon="NONE"):
+        assert icon in self.ICONS, f"no icon {icon!r}"
+        self.labels.append(text)
+
+    def prop(self, *args, **kwargs):
+        """Properties are drawn by Blender; nothing to record."""
+
+    def box(self):
+        return self
+
+
 class TestCustomTree(unittest.TestCase):
     """Import into, and debug, a tree that is not the panel's."""
 
@@ -154,6 +180,35 @@ class TestCustomTree(unittest.TestCase):
             _describe_value(debug.inputs[0].links[0].from_socket), obj.name
         )
         bpy.data.objects.remove(obj)
+
+    def test_debug_shows_summary_and_pushed_state(self):
+        """The Debug node shows what the linked node passes on and last pushed."""
+        node = self.loaded_import_node()
+        variable = self.tree.nodes.new("BlenderNCNodeVariable")
+        self.tree.links.new(node.outputs[0], variable.inputs[0])
+        variable.datacube_vars = VARIABLE
+        debug = self.link_debug(variable.outputs[VARIABLE])
+        summary = variable.output_state()
+        self.assertEqual(variable.pushed_state, summary)
+
+        def drawn():
+            layout = RecordingLayout()
+            debug.draw_buttons(bpy.context, layout)
+            return layout.labels
+
+        labels = drawn()
+        self.assertIn("Unchanged since its last push", labels)
+        lines = summary.split("\n")
+        start = labels.index(f"Summary of {variable.name}:") + 1
+        pushed = start + len(lines)
+        self.assertEqual(labels[start:pushed], lines)
+        self.assertEqual(labels[pushed], f"Pushed state of {variable.name}:")
+        self.assertEqual(labels[pushed + 1 :], lines)
+
+        variable.forget_pushed_state()
+        labels = drawn()
+        self.assertIn("Changed: its next refresh pushes", labels)
+        self.assertEqual(labels[-1], "(empty: the next refresh pushes)")
 
     def test_old_debug_socket_accepts_any_link(self):
         """A Debug node saved with the datacube input takes a string too."""
