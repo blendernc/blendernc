@@ -45,10 +45,15 @@ from blendernc.core.slicing import (
 from blendernc.core.volume import (
     VERTICAL_DEPTH,
     VERTICAL_LEVELS,
+    FrameRange,
+    Placement,
     axis_placement,
     clamp_frame,
     depth_interpolation,
+    finite_range,
+    frame_count,
     frame_grids,
+    frame_values,
     interpolate_levels,
     mask_grid_name,
     nearest_positions,
@@ -564,6 +569,57 @@ def test_interpolate_levels_uses_the_nearer_level_next_to_nan():
     weight = np.array([0.25, 0.5, 0.75], dtype=np.float32)
     result = interpolate_levels(array, lower, upper, weight)
     np.testing.assert_array_equal(result[0, 0], [1.0, 1.0, np.nan])
+
+
+def test_interpolate_levels_in_slabs_matches_one_pass():
+    """Slab by slab, the blend gives the same bits as over the whole frame."""
+    rng = np.random.default_rng(2)
+    array = rng.random((NX + 3, NY, UNEVEN_Z.size)).astype(np.float32)
+    array[0, :, 2:] = np.nan
+    array[3, 1, 1] = np.nan
+    lower, upper, weight = depth_interpolation(UNEVEN_Z, 31)
+    below, above = array[..., lower], array[..., upper]
+    expected = below + (above - below) * weight
+    nearest = np.where(weight <= 0.5, below, above)
+    expected[np.isnan(expected)] = nearest[np.isnan(expected)]
+    for slab_bytes in (1, 2 * NY * 31 * 4, None):  # one row, two rows, one slab
+        result = interpolate_levels(array, lower, upper, weight, slab_bytes)
+        assert result.dtype == np.float32
+        assert result.flags.c_contiguous
+        np.testing.assert_array_equal(result, expected)
+
+
+def test_finite_range_skips_infinities():
+    """An infinite value counts as missing instead of giving (0, 0)."""
+    data = xr.DataArray([np.nan, 2.0, -1.0, np.inf], dims="x")
+    assert finite_range(data) == (-1.0, 2.0)
+    assert finite_range(data.chunk({"x": 2})) == (-1.0, 2.0)  # dask
+    assert finite_range(xr.DataArray([np.nan, -np.inf], dims="x")) == (0.0, 0.0)
+
+
+def test_frame_range_over_all_frames_is_the_variable_range():
+    rng = np.random.default_rng(3)
+    values = rng.standard_normal((NT, UNEVEN_Z.size, NY, NX)).astype(np.float32)
+    values[2] *= 10.0  # the extremes lie in one frame only
+    values[0, 0, 0, 0], values[1, 0, 0, 0] = np.nan, np.inf
+    data = xr.DataArray(values, dims=("time", "z", "y", "x"), name="temp")
+    layout = volume_layout(data, "time")
+    seen = FrameRange()
+    for index in range(frame_count(data, layout)):
+        frame_values(data, layout, index, value_range=seen)
+    assert seen.result() == finite_range(data)
+    assert FrameRange().result() == (0.0, 0.0)
+
+
+def test_frame_range_counts_values_the_placement_leaves_out():
+    """The range is taken before resampling, which may skip a column."""
+    data = levels_field(np.arange(4.0))
+    data[1, 0, 0], data[1, 2, 3] = 10.0, -10.0
+    skip_x1 = Placement([0.0] * 3, [1.0] * 3, [np.array([0, 2, 3]), None, None])
+    seen = FrameRange()
+    frame = frame_values(data, XYZ, placement=skip_x1, value_range=seen)
+    assert frame.max() < 10.0 and frame.min() > -10.0
+    assert seen.result() == (-10.0, 10.0)
 
 
 def test_placement_key_follows_vertical_settings():

@@ -730,6 +730,32 @@ class TestDatacubeVolume(unittest.TestCase):
         finally:
             settings.lock_range = True
 
+    def check_range_of_every_frame(self, frame_mode):
+        """Bake (X, Y, Z, time) with "Lock range" off; the range spans all frames."""
+        settings = bpy.context.scene.BlenderNC_Settings
+        data = self.datasets["xyzt"][VARIABLE]
+        first = data.isel(time=0)
+        whole = (float(data.min()), float(data.max()))
+        self.assertNotEqual((float(first.min()), float(first.max())), whole)
+        self.build("xyzt", frame_mode=frame_mode)
+        locked = settings.lock_range
+        try:
+            settings.lock_range = False
+            obj = self.bake()
+        finally:
+            settings.lock_range = locked
+        low, high = RANGE_PROPERTIES
+        self.assertAlmostEqual(obj[low], whole[0], places=5)
+        self.assertAlmostEqual(obj[high], whole[1], places=5)
+
+    def test_sequence_range_covers_every_frame(self):
+        """ "Bake all frames" takes the range from the frames it writes."""
+        self.check_range_of_every_frame("SEQUENCE")
+
+    def test_live_range_covers_every_frame(self):
+        """ "Current frame" writes one frame and reads the variable for the range."""
+        self.check_range_of_every_frame("LIVE")
+
     def test_animate_dims_follow_slicing(self):
         """A dimension dropped by a Select node is not offered for animation."""
         self.build("xyzt", select_z=1)

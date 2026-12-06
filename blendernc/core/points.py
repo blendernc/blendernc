@@ -124,7 +124,8 @@ def _local_spacing(points):
     from scipy.spatial import cKDTree
 
     k = min(SPACING_NEIGHBOURS + 1, len(points))
-    distances, _ = cKDTree(points).query(points, k=k)
+    # workers=-1 spreads the queries over every core; same results.
+    distances, _ = cKDTree(points).query(points, k=k, workers=-1)
     return distances[:, 1:].mean(axis=1)
 
 

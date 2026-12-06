@@ -20,6 +20,7 @@ from .node_utils import (
     UI_TEXTURE_NODE,
     create_links,
     create_nodes,
+    keep_tree_on_save,
 )
 from .shader_utils import texture_material, volume_material
 from .ui import use_import_node
@@ -288,6 +289,8 @@ def _record_bake(grid_node, obj, mesh, dims):
     grid_node.baked_object = obj.name
     grid_node.baked_slicing = grid_node.BNC_datastructs[0].slicing
     grid_node.baked_coords = grid_node.coords_signature()
+    keep_tree_on_save(grid_node)
+    grid_node.forget_pushed_state()  # the texture nodes must write the new mesh
     grid_node.update()
 
 
@@ -347,6 +350,8 @@ class Import_OT_CreateVolume(bpy.types.Operator):
 
         volume_node.baked_object = obj.name
         volume_node.baked_signature = volume_node.signature()
+        keep_tree_on_save(volume_node)
+        volume_node.forget_pushed_state()  # new files under the same object
         volume_node.update()
         return {"FINISHED"}
 

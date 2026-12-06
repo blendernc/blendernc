@@ -44,6 +44,11 @@ VERTICAL_LEVELS = "LEVELS"
 MAX_LEVEL_FACTOR = 2
 
 
+# interpolate_levels fills the new levels in slabs along x of about this many
+# bytes: the copies the blend needs scale with a slab, not with the frame.
+SLAB_BYTES = 64 * 2**20
+
+
 # Relative spacing error tolerated before a coordinate counts as uneven.
 SPACING_RTOL = 1e-3
 
@@ -253,10 +258,39 @@ def mask_grid_name(variable):
     return f"{variable}_mask"
 
 
-def frame_values(data, layout, index=None, placement=None):
+class FrameRange:
+    """Running ``(min, max)`` of the finite values of the frames fed to it.
+
+    A bake that writes every frame feeds each one while it is in memory
+    (see :func:`frame_values`), and gets the range of the whole variable
+    without reading it a second time, as :func:`finite_range` would.
+    """
+
+    def __init__(self):
+        self.low, self.high = np.inf, -np.inf
+
+    def add(self, values):
+        """Take in a float array whose missing values are NaN."""
+        if not values.size:
+            return
+        # fmin and fmax skip NaN, and give NaN only when every value is.
+        low = float(np.fmin.reduce(values, axis=None))
+        high = float(np.fmax.reduce(values, axis=None))
+        if np.isfinite(low) and np.isfinite(high):
+            self.low, self.high = min(self.low, low), max(self.high, high)
+
+    def result(self):
+        """``(min, max)`` of the frames fed so far, ``(0, 0)`` if none had data."""
+        if self.low > self.high:
+            return 0.0, 0.0
+        return self.low, self.high
+
+
+def frame_values(data, layout, index=None, placement=None, value_range=None):
     """Return one frame of ``data`` as a ``(x, y, vertical)`` float32 array.
 
-    Missing values, infinite ones included, are NaN.
+    Missing values, infinite ones included, are NaN. The array is
+    C-contiguous and belongs to the caller, who may change it in place.
 
     Parameters
     ----------
@@ -268,6 +302,9 @@ def frame_values(data, layout, index=None, placement=None):
         Position along the animate dimension; ignored when static.
     placement : Placement, optional
         Resampling applied to the frame (see :func:`volume_placement`).
+    value_range : FrameRange, optional
+        Fed the frame before the placement, so the values the resampling
+        leaves out still count.
     """
     x_dim, y_dim, vertical, animate = layout
     if animate:
@@ -276,24 +313,31 @@ def frame_values(data, layout, index=None, placement=None):
         values = data.transpose(x_dim, y_dim, vertical).values
     else:
         values = data.transpose(x_dim, y_dim).values[..., np.newaxis]
-    values = values.astype(np.float32)  # a copy, changed in place below
-    values[np.isinf(values)] = np.nan
+    # A copy, since ``values`` may be the dataset's own array; in C order, so
+    # no later step needs another one.
+    values = values.astype(np.float32, order="C")
+    np.copyto(values, np.nan, where=np.isinf(values))
+    if value_range is not None:
+        value_range.add(values)
     if placement is not None:
         values = placement.apply(values)
     return values
 
 
-def frame_grids(data, layout, index=None, placement=None, background=0.0):
+def frame_grids(
+    data, layout, index=None, placement=None, background=0.0, value_range=None
+):
     """Return the value and mask arrays of one frame, for its two VDB grids.
 
     The mask is 1 where the frame has data and 0 where it is missing. The
     values are the frame's, with ``background`` where data is missing.
     Missing data is filled after the placement, so interpolated levels never
-    blend real values with the background.
+    blend real values with the background. The background goes into the
+    frame in place, so the two arrays are all the memory the result takes.
 
     Parameters
     ----------
-    data, layout, index, placement
+    data, layout, index, placement, value_range
         As for :func:`frame_values`.
     background : float, optional
         Value of missing voxels, which become inactive.
@@ -301,22 +345,26 @@ def frame_grids(data, layout, index=None, placement=None, background=0.0):
     Returns
     -------
     tuple
-        ``(values, mask)``, contiguous ``(x, y, vertical)`` float32 arrays.
+        ``(values, mask)``, C-contiguous ``(x, y, vertical)`` float32 arrays:
+        copyFromArray reads a buffer in C order, whatever its strides.
     """
-    values = frame_values(data, layout, index, placement)
-    # C order, whatever the strides the placement left: copyFromArray reads
-    # the buffer in C order.
-    mask = np.isfinite(values).astype(np.float32, order="C")
-    values = np.nan_to_num(values, nan=background)
-    return np.ascontiguousarray(values), mask
+    values = frame_values(data, layout, index, placement, value_range)
+    values = np.ascontiguousarray(values)  # already is; no copy then
+    missing = np.isnan(values)
+    mask = np.empty(values.shape, dtype=np.float32)
+    np.logical_not(missing, out=mask)
+    np.copyto(values, background, where=missing)
+    return values, mask
 
 
 def finite_range(data):
     """Return ``(min, max)`` of the finite values of ``data``, ``(0, 0)`` if none.
 
-    A lazily loaded (dask) array is reduced in one pass that computes both
-    ends, rather than one pass each.
+    Infinite values count as missing, as in the volume's files. A lazily
+    loaded (dask) array is reduced in one pass that computes both ends,
+    rather than one pass each.
     """
+    data = data.where(np.isfinite(data))
     low, high = data.min(skipna=True), data.max(skipna=True)
     if data.chunks is not None:
         import dask
@@ -506,21 +554,44 @@ def depth_interpolation(values, count):
     return order[below], order[below + 1], weight
 
 
-def interpolate_levels(array, lower, upper, weight):
+def interpolate_levels(array, lower, upper, weight, slab_bytes=None):
     """Blend the levels of a ``(x, y, vertical)`` array onto new levels.
 
     New level ``k`` is ``array[..., lower[k]]`` moved by ``weight[k]``
     towards ``array[..., upper[k]]``. Where either one is missing (NaN),
     the nearer one is used instead, so data next to a missing level, such
     as the sea floor, reaches half way to it.
+
+    The result is one C-contiguous array, filled in slabs along x of about
+    ``slab_bytes`` (by default :data:`SLAB_BYTES`), so the copies the blend
+    needs stay small next to the frame.
+    """
+    nx, ny, _ = array.shape
+    blended = np.empty((nx, ny, weight.size), dtype=np.result_type(array, weight))
+    row_bytes = max(1, ny * weight.size * blended.itemsize)
+    rows = max(1, (slab_bytes or SLAB_BYTES) // row_bytes)
+    use_below = weight <= 0.5
+    for start in range(0, nx, rows):
+        rows_here = slice(start, start + rows)
+        _blend_slab(
+            array[rows_here], lower, upper, weight, use_below, blended[rows_here]
+        )
+    return blended
+
+
+def _blend_slab(array, lower, upper, weight, use_below, out):
+    """:func:`interpolate_levels` of one slab, written into ``out``.
+
+    The same float operations, in the same order, as
+    ``below + (above - below) * weight``.
     """
     below, above = array[..., lower], array[..., upper]
-    blended = below + (above - below) * weight
-    missing = np.isnan(blended)
+    np.subtract(above, below, out=out)
+    out *= weight
+    out += below
+    missing = np.isnan(out)
     if missing.any():
-        nearest = np.where(weight <= 0.5, below, above)
-        blended[missing] = nearest[missing]
-    return blended
+        np.copyto(out, np.where(use_below, below, above), where=missing)
 
 
 def vertical_placement(data, vertical, mode=VERTICAL_DEPTH, voxels=0):
@@ -655,8 +726,9 @@ def curvilinear_placement(x_name, x_values, y_name, y_values):
     targets = np.column_stack([np.repeat(axes[0], ny), np.tile(axes[1], nx)])
 
     tree = cKDTree(sources)
-    distance, nearest = tree.query(targets)
-    neighbours, _ = tree.query(sources, k=min(5, len(sources)))
+    # workers=-1 spreads the queries over every core; same results.
+    distance, nearest = tree.query(targets, workers=-1)
+    neighbours, _ = tree.query(sources, k=min(5, len(sources)), workers=-1)
     reach = CURVILINEAR_REACH * neighbours[:, -1]
     outside = distance > reach[nearest]
 

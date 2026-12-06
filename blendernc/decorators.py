@@ -4,7 +4,7 @@ from functools import wraps
 import bpy
 
 from .messages import report_error
-from .node_utils import node_updates_enabled
+from .node_utils import node_updates_enabled, remove_links
 
 
 def is_linked(update_function):
@@ -207,9 +207,8 @@ def flush_pending_unlinks():
     while _pending_unlinks:
         key = _pending_unlinks.pop()
         tree = bpy.data.node_groups.get(key[0])
-        for link in list(tree.links) if tree else []:
-            if _link_key(link) == key:
-                tree.links.remove(link)
+        if tree:
+            remove_links(tree, lambda link: _link_key(link) == key)
     return None
 
 

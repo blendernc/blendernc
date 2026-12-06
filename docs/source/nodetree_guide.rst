@@ -111,7 +111,7 @@ Rendering the scene with the applied material:
 
 .. important::
 
-    To save your blender project and keep your BlenderNC node tree, make sure to select the fake user for the BlenderNC node tree (next to the node tree name). This ensures that the node tree is not deleted when closing Blender.
+    Blender only saves a node tree that something uses. BlenderNC gives a node tree a fake user (the shield next to the node tree name) as soon as the tree bakes a grid or a volume or writes a texture, so from then on the tree is saved with your project. A node tree that has not made anything yet is only saved if you click the fake user yourself. If you remove the fake user of a tree you no longer need, BlenderNC leaves it removed and Blender drops the tree when you save.
 
 So far, we have reproduced a similar result from that of the quick start guide, added to the geometry a variable from the datacube (z) and now directly interacting with BlenderNC nodes.
 

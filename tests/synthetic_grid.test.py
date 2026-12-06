@@ -25,12 +25,14 @@ import tempfile
 import unittest
 from math import ceil
 from types import SimpleNamespace
+from unittest import mock
 
 import bpy
 import numpy as np
 import xarray as xr
 from bpy_extras import anim_utils
 
+import blendernc.nodes
 from blendernc.blendernc import register_handlers
 from blendernc.core.dataset import dataset_engine
 from blendernc.core.fields import GRID_DIMS_PROPERTY, RANGE_PROPERTIES
@@ -182,6 +184,15 @@ def write_field(path, dims, seed=0):
     )
     dataset.to_netcdf(path)
     return dataset
+
+
+def count_texture_writes():
+    """Count the attribute writes of the texture nodes in a ``with`` block."""
+    return mock.patch.object(
+        blendernc.nodes,
+        "write_point_attribute",
+        wraps=blendernc.nodes.write_point_attribute,
+    )
 
 
 def point_attribute(obj, name):
@@ -414,6 +425,50 @@ class TestSyntheticGrids(unittest.TestCase):
         self.assertAlmostEqual(obj.data[low], float(np.nanmin(field)), places=5)
         self.assertAlmostEqual(obj.data[high], float(np.nanmax(field)), places=5)
         self.assertGreaterEqual(obj.data[low], 5.0)
+
+    def test_texture_update_without_change_skips_write(self):
+        """An update that would write the same values reads nothing."""
+        obj, _, var_name = self.build_pipeline("xy", texture=True)
+        with count_texture_writes() as writes:
+            self.texture_node.update()
+            self.tree.nodes["Datacube Grid"].update()  # unchanged: pushes nothing
+        self.assertEqual(writes.call_count, 0)
+
+        obj.data.attributes.remove(obj.data.attributes[var_name])
+        with count_texture_writes() as writes:
+            self.texture_node.update()
+        self.assertEqual(writes.call_count, 1, "a deleted attribute is rewritten")
+        self.assertIn(var_name, obj.data.attributes)
+
+    def test_rebake_with_same_coords_rewrites_texture(self):
+        """A rebake keeps the object, mesh and vertex count; the texture follows."""
+        obj, _, var_name = self.build_pipeline("xy", texture=True)
+        self.assertIn(var_name, obj.data.attributes)
+        bpy.ops.blendernc.create_grid_from_coords(
+            node_name="Datacube Grid", node_tree=self.tree.name
+        )
+        self.assertIn(var_name, obj.data.attributes)
+
+    def test_link_edit_updates_texture_once(self):
+        """Blender updates every node after a link edit; no node pushes again.
+
+        Each node used to push to the nodes after it, so the texture was
+        updated once per path reaching it.
+        """
+        self.build_pipeline("xy", texture=True)
+        texture_class = type(self.texture_node)
+        original = texture_class.update
+        calls = []
+
+        def update(node):
+            calls.append(node.name)
+            return original(node)
+
+        variable = self.tree.nodes["Datacube Variable"]
+        with mock.patch.object(texture_class, "update", update):
+            debug = self.tree.nodes.new("BlenderNCNodeDebugNode")
+            self.tree.links.new(variable.outputs[0], debug.inputs[0])
+        self.assertEqual(calls, [self.texture_node.name])
 
     def test_xy_texture_removed_when_variable_unlinked(self):
         """Unlinking the Variable input deletes the attribute it wrote."""
@@ -868,6 +923,55 @@ class TestSyntheticGrids(unittest.TestCase):
             self.assert_frame_attribute(obj, expected, frame)
             self.assertAlmostEqual(obj.data[low], float(first.min()), places=5)
             self.assertAlmostEqual(obj.data[high], float(first.max()), places=5)
+
+    def test_animate_texture_skips_steps_already_shown(self):
+        """A step already on the mesh is not written again, nor read."""
+        scene = bpy.context.scene
+        settings = scene.BlenderNC_Settings
+        locked = settings.lock_range
+        settings.lock_range = True
+        try:
+            scene.frame_set(0)
+            obj, dataset, var_name = self.build_pipeline("xyt", animate=True)
+            with count_texture_writes() as writes:
+                for frame in (NT - 1, NT, NT + 3):  # the last two hold NT - 1
+                    scene.frame_set(frame)
+                    bNC_update_attributes(scene)  # as render_pre does next
+                self.animate_node.update()  # locked: the range stays too
+            self.assertEqual(writes.call_count, 1)
+            last = dataset[var_name].isel({time_axis(dataset): NT - 1})
+            x_name, y_name = horizontal_axes(dataset)
+            np.testing.assert_allclose(
+                point_attribute(obj, var_name),
+                field_at_vertices(obj, last, x_name, y_name),
+                rtol=1e-6,
+            )
+        finally:
+            settings.lock_range = locked
+            scene.frame_set(1)
+
+    def test_animate_texture_unlocked_range_follows_update_not_playback(self):
+        """Unlocked, playback keeps the range and an update takes the frame's."""
+        scene = bpy.context.scene
+        settings = scene.BlenderNC_Settings
+        locked = settings.lock_range
+        settings.lock_range = False
+        low, high = RANGE_PROPERTIES
+        try:
+            scene.frame_set(0)
+            obj, dataset, var_name = self.build_pipeline("xyt", animate=True)
+            steps = dataset[var_name].transpose(time_axis(dataset), ...).values
+            scene.frame_set(NT - 1)
+            bNC_update_attributes(scene)
+            self.assertAlmostEqual(obj.data[low], float(steps[0].min()), places=5)
+            with count_texture_writes() as writes:
+                self.animate_node.update()
+            self.assertEqual(writes.call_count, 1)
+            self.assertAlmostEqual(obj.data[low], float(steps[-1].min()), places=5)
+            self.assertAlmostEqual(obj.data[high], float(steps[-1].max()), places=5)
+        finally:
+            settings.lock_range = locked
+            scene.frame_set(1)
 
     def test_animate_texture_unlinked_variable_removes_attribute(self):
         """Unlinking the variable removes the animated attribute."""

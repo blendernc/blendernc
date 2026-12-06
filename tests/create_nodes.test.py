@@ -29,6 +29,16 @@ class test_add_and_remove_all_nodes(unittest.TestCase):
         for node_id in BlenderNCNode:
             create_node(node_tree, node_id, location=(0, 0))
 
+    def test_other_trees_refuse_blendernc_nodes(self):
+        """BlenderNC nodes only go in BlenderNC trees, even from a script."""
+        tree = bpy.data.node_groups.new("bnc_geometry_poll", "GeometryNodeTree")
+        try:
+            for node_id in BlenderNCNode:
+                with self.assertRaises(RuntimeError, msg=node_id):
+                    tree.nodes.new(node_id)
+        finally:
+            bpy.data.node_groups.remove(tree)
+
     def test_two_nodes_of_one_type_from_mapping(self):
         """Entries with an explicit type can share it; links use the keys."""
         material = bpy.data.materials.new("bnc_two_ranges")
